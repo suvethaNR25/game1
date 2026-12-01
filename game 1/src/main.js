@@ -75,11 +75,15 @@
       left: false,
       right: false,
       rotateDir: 0,
+      wheelDelta: 0,
+      aimMode: 'keyboard',
       precision: false,
+      fineAimLocked: false,
       mouseActive: false,
       mousePrecision: false,
       mouseWorld: null
     };
+    let lastMouseClient = null;
 
     let completionShown = false;
     let pendingCompleteTimer = null;
@@ -167,6 +171,8 @@
       sim.reset(cyclePreset);
       sim.start();
       completionShown = false;
+      inputState.wheelDelta = 0;
+      inputState.aimMode = 'keyboard';
       hideAllOverlays();
       syncLevelMetadataUI();
       labCanvas.focus();
@@ -177,6 +183,8 @@
       clearPendingCompletion();
       sim.setLevel(levelId, false);
       completionShown = false;
+      inputState.wheelDelta = 0;
+      inputState.aimMode = 'keyboard';
       syncLevelMetadataUI();
       if (launchImmediately) {
         sim.start();
@@ -192,12 +200,19 @@
       inputState.right = keys.has('KeyD');
 
       let rot = 0;
-      if (keys.has('KeyQ') || keys.has('ArrowLeft')) rot -= 1;
-      if (keys.has('KeyE') || keys.has('ArrowRight')) rot += 1;
+      if (keys.has('KeyQ') || keys.has('ArrowLeft') || keys.has('KeyJ')) rot -= 1;
+      if (keys.has('KeyE') || keys.has('ArrowRight') || keys.has('KeyL')) rot += 1;
       inputState.rotateDir = rot;
 
+      if (rot !== 0) {
+        inputState.aimMode = 'keyboard';
+      }
+
       inputState.precision =
-        keys.has('ShiftLeft') || keys.has('ShiftRight') || inputState.mousePrecision;
+        inputState.fineAimLocked ||
+        keys.has('ShiftLeft') ||
+        keys.has('ShiftRight') ||
+        inputState.mousePrecision;
     }
 
     function toggleAudio() {
@@ -253,9 +268,29 @@
     });
 
     labCanvas.addEventListener('mousemove', (e) => {
+      if (
+        lastMouseClient &&
+        Math.hypot(e.clientX - lastMouseClient.x, e.clientY - lastMouseClient.y) < 1.5
+      ) {
+        return;
+      }
+      lastMouseClient = { x: e.clientX, y: e.clientY };
       inputState.mouseActive = true;
+      inputState.aimMode = 'mouse';
       inputState.mouseWorld = renderer.screenToWorld(e.clientX, e.clientY);
     });
+
+    labCanvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!sim.started || sim.paused || isAnyMenuOverlayOpen()) return;
+        e.preventDefault();
+        audio.resume();
+        inputState.aimMode = 'keyboard';
+        inputState.wheelDelta += Math.sign(e.deltaY);
+      },
+      { passive: false }
+    );
 
     labCanvas.addEventListener('mousedown', (e) => {
       audio.resume();
@@ -269,6 +304,7 @@
 
       if (e.button === 0) {
         inputState.mouseActive = true;
+        inputState.aimMode = 'mouse';
         inputState.mouseWorld = renderer.screenToWorld(e.clientX, e.clientY);
         const res = sim.triggerLockAttempt();
         if (!res.completed) {
@@ -312,6 +348,12 @@
 
       if (e.code === 'KeyR') {
         restartLevel(true);
+        return;
+      }
+
+      if (e.code === 'KeyF' && !isAnyMenuOverlayOpen()) {
+        inputState.fineAimLocked = !inputState.fineAimLocked;
+        syncInputState();
         return;
       }
 
@@ -362,7 +404,14 @@
 
       resistanceReadout.textContent = `${s.resistanceOhm.toFixed(1)} Ω`;
       fluxReadout.textContent = `${s.fluxMw.toFixed(2)} mW`;
-      aimModeReadout.textContent = inputState.precision ? 'MODE: FINE PRECISION' : 'MODE: STANDARD';
+      const deg = ((Math.round((sim.rig.angle * 180) / Math.PI) % 360) + 360) % 360;
+      const degStr = String(deg).padStart(3, '0');
+      const modeTag = inputState.precision
+        ? 'FINE'
+        : inputState.aimMode === 'mouse'
+          ? 'MOUSE'
+          : 'ROTATE';
+      aimModeReadout.textContent = `${modeTag} · ${degStr}°`;
 
       // Filament state pill
       filamentStatePill.className = 'filament-state-pill';
@@ -430,6 +479,7 @@
       lastTime = now;
 
       sim.update(dt, inputState);
+      inputState.wheelDelta = 0;
       renderer.render(sim, inputState, dt);
       audio.updateSensor(
         sim.sensor.smoothedSignal,

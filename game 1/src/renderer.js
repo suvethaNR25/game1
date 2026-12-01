@@ -1096,21 +1096,92 @@
         ctx.stroke();
       });
 
+      // Subtle azimuth bearing ring around rig when active
+      if (sim.started && !sim.paused && !sim.allTargetsLocked()) {
+        const ringR = rig.radius + 17;
+        ctx.save();
+        ctx.translate(rig.x, rig.y);
+
+        ctx.strokeStyle = input.precision
+          ? 'rgba(255, 195, 92, 0.28)'
+          : 'rgba(74, 212, 198, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Cardinal / 45-degree bearing ticks
+        for (let t = 0; t < 8; t++) {
+          const ang = (t / 8) * Math.PI * 2;
+          const inner = t % 2 === 0 ? ringR - 4 : ringR - 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
+          ctx.lineTo(Math.cos(ang) * ringR, Math.sin(ang) * ringR);
+          ctx.stroke();
+        }
+
+        // Bearing marker dot along sensor direction
+        ctx.fillStyle = input.precision ? '#ffd166' : '#4ad4c6';
+        ctx.beginPath();
+        ctx.arc(Math.cos(rig.angle) * ringR, Math.sin(rig.angle) * ringR, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        const deg = ((Math.round((rig.angle * 180) / Math.PI) % 360) + 360) % 360;
+        ctx.fillStyle = input.precision ? 'rgba(255, 216, 130, 0.78)' : 'rgba(154, 196, 224, 0.65)';
+        ctx.font = '600 9px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${String(deg).padStart(3, '0')}°`, 0, ringR + 5);
+
+        ctx.restore();
+      }
+
       // Draw mobile bolometer rig
       this.drawRig(ctx, sim);
 
-      // Subtle mouse aim reticle inside lab
-      if (input.mouseActive && input.mouseWorld && sim.started && !sim.paused && !sim.allTargetsLocked()) {
+      // Mouse aim reticle + guide vector when in mouse aim mode
+      if (
+        input.aimMode === 'mouse' &&
+        input.mouseActive &&
+        input.mouseWorld &&
+        sim.started &&
+        !sim.paused &&
+        !sim.allTargetsLocked()
+      ) {
         const mx = input.mouseWorld.x;
         const my = input.mouseWorld.y;
         if (mx >= 0 && mx <= sim.worldWidth && my >= 0 && my <= sim.worldHeight) {
+          const reticleColor = input.precision
+            ? 'rgba(255, 195, 92, 0.72)'
+            : 'rgba(74, 212, 198, 0.5)';
+          const rSize = input.precision ? 8 : 12;
+
+          ctx.save();
           ctx.strokeStyle = input.precision
-            ? 'rgba(255, 195, 92, 0.65)'
-            : 'rgba(74, 212, 198, 0.45)';
+            ? 'rgba(255, 195, 92, 0.16)'
+            : 'rgba(74, 212, 198, 0.12)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(rig.x + Math.cos(rig.angle) * 26, rig.y + Math.sin(rig.angle) * 26);
+          ctx.lineTo(mx, my);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = reticleColor;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.arc(mx, my, input.precision ? 9 : 13, 0, Math.PI * 2);
+          ctx.arc(mx, my, rSize, 0, Math.PI * 2);
+          ctx.moveTo(mx - rSize - 4, my);
+          ctx.lineTo(mx - rSize + 3, my);
+          ctx.moveTo(mx + rSize - 3, my);
+          ctx.lineTo(mx + rSize + 4, my);
+          ctx.moveTo(mx, my - rSize - 4);
+          ctx.lineTo(mx, my - rSize + 3);
+          ctx.moveTo(mx, my + rSize - 3);
+          ctx.lineTo(mx, my + rSize + 4);
           ctx.stroke();
+          ctx.restore();
         }
       }
 

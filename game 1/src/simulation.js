@@ -388,12 +388,16 @@
       this.rig.x = clamp(this.rig.x + this.rig.vx * clampedDt, 64, WORLD_WIDTH - 64);
       this.rig.y = clamp(this.rig.y + this.rig.vy * clampedDt, 108, WORLD_HEIGHT - 108);
 
-      // 2. Aiming
-      if (input.rotateDir !== 0) {
+      // 2. Aiming (Mouse pointer or Keyboard/Wheel rotation without snap-back)
+      if (input.wheelDelta !== 0) {
+        this.rig.angle = normalizeAngle(
+          this.rig.angle + input.wheelDelta * (input.precision ? 0.045 : 0.13)
+        );
+      } else if (input.rotateDir !== 0) {
         this.rig.angle = normalizeAngle(
           this.rig.angle + input.rotateDir * this.rig.rotSpeed * precisionFactor * clampedDt
         );
-      } else if (input.mouseActive && input.mouseWorld) {
+      } else if (input.aimMode === 'mouse' && input.mouseActive && input.mouseWorld) {
         const dx = input.mouseWorld.x - this.rig.x;
         const dy = input.mouseWorld.y - this.rig.y;
         if (dx * dx + dy * dy > 16) {
