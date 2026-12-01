@@ -48,7 +48,46 @@
     <!-- Main Workspace: Lab Viewport + Bolometer Diagnostic Panel -->
     <main class="main-grid">
       <section class="lab-stage-wrap" aria-label="Laboratory Sensor Training Arena">
-        <canvas id="labCanvas" tabindex="0"></canvas>
+        <!-- Live Gameplay HUD Strip -->
+        <div class="hud-bar" id="hudBar" aria-label="Mission Telemetry HUD">
+          <div class="hud-item hud-level">
+            <span class="hud-label">LEVEL</span>
+            <span class="hud-value" id="hudLevel">1 / 3</span>
+          </div>
+
+          <div class="hud-item hud-score">
+            <span class="hud-label">SCORE</span>
+            <span class="hud-value accent-amber" id="hudScore">0</span>
+          </div>
+
+          <div class="hud-item hud-timer">
+            <span class="hud-label">TIMER</span>
+            <span class="hud-value" id="hudTimer">00:00.0</span>
+          </div>
+
+          <div class="hud-meter hud-heat">
+            <div class="hud-meter-head">
+              <span class="hud-label">HEAT METER</span>
+              <span class="hud-meter-num" id="hudHeatValue">293 K</span>
+            </div>
+            <div class="hud-meter-track">
+              <div class="hud-meter-fill hud-heat-fill" id="hudHeatFill"></div>
+            </div>
+          </div>
+
+          <div class="hud-meter hud-progress">
+            <div class="hud-meter-head">
+              <span class="hud-label">PROGRESS</span>
+              <span class="hud-meter-num" id="hudProgressValue">0% (0/1)</span>
+            </div>
+            <div class="hud-meter-track">
+              <div class="hud-meter-fill hud-progress-fill" id="hudProgressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="labCanvas" tabindex="0"></canvas>
 
         <!-- Non-intrusive Training Prompt Banner -->
         <div class="training-banner" id="trainingBanner" role="status" aria-live="polite">
@@ -210,6 +249,10 @@
 
             <div class="stats-row">
               <div class="stat-box">
+                <span class="stat-label">SCORE</span>
+                <span class="stat-value" id="statScore">0</span>
+              </div>
+              <div class="stat-box">
                 <span class="stat-label">TIME ELAPSED</span>
                 <span class="stat-value" id="statTime">0.0 s</span>
               </div>
@@ -235,6 +278,7 @@
               </button>
             </div>
           </div>
+        </div>
         </div>
       </section>
 
