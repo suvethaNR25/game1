@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phase 1 – Level 1: Basic Sensor Training | Tungsten-Glow Bolometer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Telemetry Bar -->
+    <header class="top-bar">
+      <div class="title-block">
+        <span class="phase-pill">PHASE 1 · LEVEL 1</span>
+        <h1>Basic Sensor Training</h1>
+      </div>
+
+      <div class="lab-status-group">
+        <div class="status-chip status-calm" title="Shielded calibration bay with zero electromagnetic interference">
+          <span class="dot"></span>
+          <span>LAB BAY 01: CALM</span>
+        </div>
+        <div class="status-chip status-emp" title="EMP interruptions are disabled in Level 1">
+          <span class="dot"></span>
+          <span>EM FIELD: 0.0 mT · NO EMP</span>
+        </div>
+        <div class="status-chip status-target" id="targetCountChip">
+          <span>TARGETS: 0 / 1 LOCKED</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="audioToggleBtn" class="icon-btn" type="button" title="Toggle Lab Audio (M)">
+          <span id="audioIcon">🔊</span>
+          <span class="btn-label">Audio (M)</span>
+        </button>
+        <button id="resetBtn" class="icon-btn" type="button" title="Reset Calibration (R)">
+          <span>↻</span>
+          <span class="btn-label">Reset (R)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Lab Viewport + Bolometer Diagnostic Panel -->
+    <main class="main-grid">
+      <section class="lab-stage-wrap" aria-label="Laboratory Sensor Training Arena">
+        <canvas id="labCanvas" tabindex="0"></canvas>
+
+        <!-- Non-intrusive Training Prompt Banner -->
+        <div class="training-banner" id="trainingBanner" role="status" aria-live="polite">
+          <div class="step-badge" id="stepBadge">STEP 1 / 4</div>
+          <div class="training-text">
+            <div class="training-title" id="trainingTitle">Meet the Tungsten-Glow Bolometer</div>
+            <div class="training-desc" id="trainingDesc">
+              Sweep your mouse (or press Q / E) to aim the sensor cone across the dark lab floor.
+            </div>
+          </div>
+          <div class="training-progress-track">
+            <div class="training-progress-fill" id="trainingProgressFill"></div>
+          </div>
+        </div>
+
+        <!-- Intro Overlay -->
+        <div class="modal-overlay" id="introOverlay">
+          <div class="modal-card">
+            <div class="modal-eyebrow">THERMAL OPTICS LAB · PHASE 1 – LEVEL 1</div>
+            <h2>Basic Sensor Training</h2>
+            <p class="modal-lead">
+              Welcome to <strong>Lab Bay 01</strong>. Your objective is to locate and lock onto
+              <strong>one hidden heat source</strong> using a <strong>tungsten-glow bolometer</strong>.
+            </p>
+
+            <div class="briefing-grid">
+              <div class="briefing-item">
+                <div class="briefing-label">THE SENSOR</div>
+                <p>
+                  Infrared heat entering the sensor's cone warms an exposed <strong>tungsten micro-filament</strong>.
+                  As its temperature rises, the filament glows brighter and its electrical resistance climbs.
+                </p>
+              </div>
+              <div class="briefing-item">
+                <div class="briefing-label">ENVIRONMENT</div>
+                <p>
+                  <strong>Calm Laboratory · No EMP Interruptions.</strong> Take your time sweeping the floor,
+                  moving the sensor rig, and centering the beam on peak tungsten glow.
+                </p>
+              </div>
+            </div>
+
+            <div class="controls-preview">
+              <span><kbd>Mouse</kbd> Aim Sensor</span>
+              <span><kbd>W A S D</kbd> Move Rig</span>
+              <span><kbd>Q / E</kbd> or <kbd>← / →</kbd> Rotate</span>
+              <span><kbd>Click</kbd> / <kbd>Space</kbd> Lock Target</span>
+              <span><kbd>Shift</kbd> / <kbd>Right-Click</kbd> Fine Aim</span>
+            </div>
+
+            <button id="startTrainingBtn" class="primary-btn" type="button">
+              Begin Sensor Calibration
+            </button>
+          </div>
+        </div>
+
+        <!-- Completion Overlay -->
+        <div class="modal-overlay hidden" id="completeOverlay">
+          <div class="modal-card complete-card">
+            <div class="modal-eyebrow success-eyebrow">CALIBRATION COMPLETE · PHASE 1 – LEVEL 1</div>
+            <h2>Thermal Target Locked</h2>
+            <p class="modal-lead">
+              You successfully aimed the tungsten-glow bolometer, tracked the infrared gradient, and locked onto the hidden emitter.
+            </p>
+
+            <div class="stats-row">
+              <div class="stat-box">
+                <span class="stat-label">TIME ELAPSED</span>
+                <span class="stat-value" id="statTime">0.0 s</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">PEAK FILAMENT</span>
+                <span class="stat-value" id="statTemp">0 K</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">ALIGNMENT</span>
+                <span class="stat-value" id="statAccuracy">100%</span>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button id="replayBtn" class="primary-btn" type="button">
+                Practice New Target Position (R)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Tungsten-Glow Bolometer Instrument Panel -->
+      <aside class="instrument-panel" aria-label="Tungsten-Glow Bolometer Telemetry">
+        <div class="panel-header">
+          <span class="panel-kicker">INSTRUMENT #BG-01</span>
+          <h2>Tungsten-Glow Bolometer</h2>
+        </div>
+
+        <!-- Live Filament Scope -->
+        <div class="scope-card">
+          <div class="scope-header">
+            <span>FILAMENT MICRO-BRIDGE</span>
+            <span class="filament-state-pill" id="filamentStatePill">COLD BASELINE</span>
+          </div>
+          <canvas id="filamentCanvas" width="320" height="150"></canvas>
+          <div class="scope-caption">
+            Tungsten glows from dark bronze → cherry → incandescent gold as IR flux increases.
+          </div>
+        </div>
+
+        <!-- Numerical Readouts -->
+        <div class="telemetry-grid">
+          <div class="metric-card">
+            <span class="metric-label">SIGNAL STRENGTH</span>
+            <span class="metric-value accent-amber" id="signalReadout">0.0%</span>
+            <div class="mini-bar"><div class="mini-bar-fill" id="signalBar"></div></div>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">FILAMENT TEMP</span>
+            <span class="metric-value" id="tempReadout">293 K</span>
+            <span class="metric-sub" id="tempSubReadout">20 °C Ambient</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">RESISTANCE R(T)</span>
+            <span class="metric-value" id="resistanceReadout">100.0 Ω</span>
+            <span class="metric-sub">α = +0.0045 /K</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">INCIDENT IR FLUX</span>
+            <span class="metric-value" id="fluxReadout">0.0 mW</span>
+            <span class="metric-sub" id="aimModeReadout">MODE: STANDARD</span>
+          </div>
+        </div>
+
+        <!-- Oscilloscope / Thermal Trace -->
+        <div class="trace-card">
+          <div class="scope-header">
+            <span>BOLOMETER BRIDGE OUTPUT</span>
+            <span id="lockReadyTag" class="lock-tag">SEEKING</span>
+          </div>
+          <canvas id="traceCanvas" width="320" height="76"></canvas>
+        </div>
+
+        <!-- Controls Legend -->
+        <div class="controls-card">
+          <div class="controls-title">KEYBOARD &amp; MOUSE CONTROLS</div>
+          <ul class="controls-list">
+            <li><span class="key-group"><kbd>Mouse</kbd></span><span>Aim sensor cone</span></li>
+            <li><span class="key-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move sensor rig</span></li>
+            <li><span class="key-group"><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>←</kbd>/<kbd>→</kbd></span><span>Rotate manually</span></li>
+            <li><span class="key-group"><kbd>Click</kbd> / <kbd>Space</kbd></span><span>Lock onto target</span></li>
+            <li><span class="key-group"><kbd>Shift</kbd> / <kbd>RMB</kbd></span><span>Fine precision aim</span></li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="src/audio.js" defer></script>
+  <script src="src/simulation.js" defer></script>
+  <script src="src/renderer.js" defer></script>
+  <script src="src/main.js" defer></script>
+</body>
+</html>
