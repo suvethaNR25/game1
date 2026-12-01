@@ -11,18 +11,18 @@
     <!-- Top Header / Telemetry Bar -->
     <header class="top-bar">
       <div class="title-block">
-        <span class="phase-pill">PHASE 1 · LEVEL 1</span>
-        <h1>Basic Sensor Training</h1>
+        <span class="phase-pill" id="phasePill">PHASE 1 · LEVEL 1</span>
+        <h1 id="levelTitle">Basic Sensor Training</h1>
       </div>
 
       <div class="lab-status-group">
-        <div class="status-chip status-calm" title="Shielded calibration bay with zero electromagnetic interference">
+        <div class="status-chip status-calm" id="labBayChip" title="Laboratory bay environmental state">
           <span class="dot"></span>
-          <span>LAB BAY 01: CALM</span>
+          <span id="labBayText">LAB BAY 01: CALM</span>
         </div>
-        <div class="status-chip status-emp" title="EMP interruptions are disabled in Level 1">
+        <div class="status-chip status-emp" id="emFieldChip" title="Electromagnetic interference telemetry">
           <span class="dot"></span>
-          <span>EM FIELD: 0.0 mT · NO EMP</span>
+          <span id="emFieldText">EM FIELD: 0.0 mT · NO EMP</span>
         </div>
         <div class="status-chip status-target" id="targetCountChip">
           <span>TARGETS: 0 / 1 LOCKED</span>
@@ -30,13 +30,17 @@
       </div>
 
       <div class="top-actions">
+        <button id="menuBtn" class="icon-btn" type="button" title="Open Main Menu (Esc)">
+          <span>☰</span>
+          <span class="btn-label">Menu (Esc)</span>
+        </button>
         <button id="audioToggleBtn" class="icon-btn" type="button" title="Toggle Lab Audio (M)">
           <span id="audioIcon">🔊</span>
           <span class="btn-label">Audio (M)</span>
         </button>
-        <button id="resetBtn" class="icon-btn" type="button" title="Reset Calibration (R)">
+        <button id="resetBtn" class="icon-btn" type="button" title="Restart Current Level (R)">
           <span>↻</span>
-          <span class="btn-label">Reset (R)</span>
+          <span class="btn-label">Restart (R)</span>
         </button>
       </div>
     </header>
@@ -60,14 +64,101 @@
           </div>
         </div>
 
-        <!-- Intro Overlay -->
-        <div class="modal-overlay" id="introOverlay">
-          <div class="modal-card">
-            <div class="modal-eyebrow">THERMAL OPTICS LAB · PHASE 1 – LEVEL 1</div>
-            <h2>Basic Sensor Training</h2>
+        <!-- Main Menu Overlay -->
+        <div class="modal-overlay" id="mainMenuOverlay">
+          <div class="modal-card menu-card">
+            <div class="modal-eyebrow">THERMAL OPTICS LAB · VACUUM CHAMBER CONTROL</div>
+            <h2>Tungsten-Glow Bolometer</h2>
             <p class="modal-lead">
-              Welcome to <strong>Lab Bay 01</strong>. Your objective is to locate and lock onto
-              <strong>one hidden heat source</strong> using a <strong>tungsten-glow bolometer</strong>.
+              Sweep the dark vacuum tube laboratory with your thermal sensor rig, track the incandescent
+              filament gradient, and lock onto hidden infrared emitters.
+            </p>
+
+            <div class="menu-active-level" id="menuActiveLevel">
+              <span class="menu-level-kicker">SELECTED LEVEL</span>
+              <span class="menu-level-name" id="menuLevelName">Phase 1 · Level 1 — Basic Sensor Training</span>
+            </div>
+
+            <div class="menu-actions" role="navigation" aria-label="Main Menu">
+              <button id="playBtn" class="primary-btn menu-btn" type="button">
+                Play
+              </button>
+              <button id="levelSelectBtn" class="secondary-btn menu-btn" type="button">
+                Level Selection
+              </button>
+              <button id="instructionsBtn" class="secondary-btn menu-btn" type="button">
+                Instructions
+              </button>
+              <button id="restartMenuBtn" class="secondary-btn menu-btn" type="button">
+                Restart
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Selection Overlay -->
+        <div class="modal-overlay hidden" id="levelSelectOverlay">
+          <div class="modal-card wide-card">
+            <div class="modal-eyebrow">CALIBRATION BAY DIRECTORY</div>
+            <h2>Level Selection</h2>
+            <p class="modal-lead">
+              Choose a laboratory bay to calibrate your tungsten-glow bolometer.
+            </p>
+
+            <div class="level-grid" id="levelGrid">
+              <button class="level-card active" type="button" data-level-id="1">
+                <div class="level-card-top">
+                  <span class="level-badge">PHASE 1 · LEVEL 1</span>
+                  <span class="level-meta">1 TARGET · NO EMP</span>
+                </div>
+                <div class="level-card-title">Basic Sensor Training</div>
+                <p class="level-card-desc">
+                  Calm shielded bay with guided 4-step calibration for locating a single hidden heat source.
+                </p>
+              </button>
+
+              <button class="level-card" type="button" data-level-id="2">
+                <div class="level-card-top">
+                  <span class="level-badge">PHASE 1 · LEVEL 2</span>
+                  <span class="level-meta">2 TARGETS · NO EMP</span>
+                </div>
+                <div class="level-card-title">Dual Emitter Calibration</div>
+                <p class="level-card-desc">
+                  Sweep the chamber to isolate and lock onto two hidden infrared emitters at distinct thermal outputs.
+                </p>
+              </button>
+
+              <button class="level-card" type="button" data-level-id="3">
+                <div class="level-card-top">
+                  <span class="level-badge">PHASE 2 · LEVEL 1</span>
+                  <span class="level-meta">2 TARGETS · EMP PULSES</span>
+                </div>
+                <div class="level-card-title">Pulsed EM Interference</div>
+                <p class="level-card-desc">
+                  Periodic electromagnetic bursts disturb the bridge trace—hold steady fine aim between pulses to lock.
+                </p>
+              </button>
+            </div>
+
+            <div class="modal-actions split-actions">
+              <button id="levelBackBtn" class="secondary-btn" type="button">
+                Back to Main Menu
+              </button>
+              <button id="levelLaunchBtn" class="primary-btn" type="button">
+                Play Selected Level
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instructions Overlay -->
+        <div class="modal-overlay hidden" id="instructionsOverlay">
+          <div class="modal-card wide-card">
+            <div class="modal-eyebrow">OPERATOR MANUAL · INSTRUMENT #BG-01</div>
+            <h2>Instructions</h2>
+            <p class="modal-lead">
+              Locate and lock onto every hidden heat source inside the dark vacuum tube laboratory using
+              your mobile <strong>tungsten-glow bolometer</strong>.
             </p>
 
             <div class="briefing-grid">
@@ -75,14 +166,14 @@
                 <div class="briefing-label">THE SENSOR</div>
                 <p>
                   Infrared heat entering the sensor's cone warms an exposed <strong>tungsten micro-filament</strong>.
-                  As its temperature rises, the filament glows brighter and its electrical resistance climbs.
+                  As temperature climbs, the filament glows brighter and its electrical resistance rises.
                 </p>
               </div>
               <div class="briefing-item">
-                <div class="briefing-label">ENVIRONMENT</div>
+                <div class="briefing-label">LOCKING PROCEDURE</div>
                 <p>
-                  <strong>Calm Laboratory · No EMP Interruptions.</strong> Take your time sweeping the floor,
-                  moving the sensor rig, and centering the beam on peak tungsten glow.
+                  Sweep across the chamber until signal exceeds <strong>72% (LOCK READY)</strong>, then hold steady
+                  or press <strong>Click / Space</strong> to confirm thermal lock.
                 </p>
               </div>
             </div>
@@ -93,20 +184,27 @@
               <span><kbd>Q / E</kbd> or <kbd>← / →</kbd> Rotate</span>
               <span><kbd>Click</kbd> / <kbd>Space</kbd> Lock Target</span>
               <span><kbd>Shift</kbd> / <kbd>Right-Click</kbd> Fine Aim</span>
+              <span><kbd>R</kbd> Restart</span>
+              <span><kbd>Esc</kbd> Main Menu</span>
             </div>
 
-            <button id="startTrainingBtn" class="primary-btn" type="button">
-              Begin Sensor Calibration
-            </button>
+            <div class="modal-actions split-actions">
+              <button id="instructionsBackBtn" class="secondary-btn" type="button">
+                Back to Main Menu
+              </button>
+              <button id="instructionsPlayBtn" class="primary-btn" type="button">
+                Play
+              </button>
+            </div>
           </div>
         </div>
 
         <!-- Completion Overlay -->
         <div class="modal-overlay hidden" id="completeOverlay">
           <div class="modal-card complete-card">
-            <div class="modal-eyebrow success-eyebrow">CALIBRATION COMPLETE · PHASE 1 – LEVEL 1</div>
-            <h2>Thermal Target Locked</h2>
-            <p class="modal-lead">
+            <div class="modal-eyebrow success-eyebrow" id="completeEyebrow">CALIBRATION COMPLETE · PHASE 1 – LEVEL 1</div>
+            <h2 id="completeTitle">Thermal Target Locked</h2>
+            <p class="modal-lead" id="completeLead">
               You successfully aimed the tungsten-glow bolometer, tracked the infrared gradient, and locked onto the hidden emitter.
             </p>
 
@@ -125,9 +223,15 @@
               </div>
             </div>
 
-            <div class="modal-actions">
-              <button id="replayBtn" class="primary-btn" type="button">
-                Practice New Target Position (R)
+            <div class="modal-actions split-actions">
+              <button id="completeMenuBtn" class="secondary-btn" type="button">
+                Main Menu
+              </button>
+              <button id="replayBtn" class="secondary-btn" type="button">
+                Restart (R)
+              </button>
+              <button id="nextLevelBtn" class="primary-btn" type="button">
+                Next Level
               </button>
             </div>
           </div>
@@ -195,6 +299,7 @@
             <li><span class="key-group"><kbd>Q</kbd>/<kbd>E</kbd> or <kbd>←</kbd>/<kbd>→</kbd></span><span>Rotate manually</span></li>
             <li><span class="key-group"><kbd>Click</kbd> / <kbd>Space</kbd></span><span>Lock onto target</span></li>
             <li><span class="key-group"><kbd>Shift</kbd> / <kbd>RMB</kbd></span><span>Fine precision aim</span></li>
+            <li><span class="key-group"><kbd>R</kbd> / <kbd>Esc</kbd></span><span>Restart / Main Menu</span></li>
           </ul>
         </div>
       </aside>

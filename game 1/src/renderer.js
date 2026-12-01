@@ -185,7 +185,7 @@
       ctx.fillStyle = 'rgba(128, 172, 212, 0.13)';
       ctx.font = '600 12px Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('VACUUM LAB BAY 01 · CALM BASELINE · NO EMP', cx, cy + 194);
+      ctx.fillText('VACUUM LAB · BOLOMETER CALIBRATION BAY', cx, cy + 194);
 
       // 5. Perimeter dark steel bulkhead walls & vacuum manifold pipes
       this.drawPerimeterWallsAndPipes(ctx, W, H);
@@ -654,8 +654,21 @@
       // Draw sensor aperture cone underneath rig
       this.drawSensorCone(ctx, sim);
 
-      // Draw hidden heat source (only becomes visible via IR reveal or lock)
-      this.drawTarget(ctx, sim);
+      // Draw hidden heat sources (only become visible via IR reveal or lock)
+      this.drawTargets(ctx, sim);
+
+      // Subtle EMP interference pulse wave (Level 3)
+      if (sim.empStrength > 0.02) {
+        const pulseR = (1 - sim.empPulseRemaining / 1.1) * 580;
+        ctx.strokeStyle = `rgba(255, 179, 71, ${0.34 * sim.empStrength})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sim.worldWidth / 2, sim.worldHeight / 2, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(255, 165, 64, ${0.07 * sim.empStrength})`;
+        ctx.fillRect(0, 0, sim.worldWidth, sim.worldHeight);
+      }
 
       // Draw ping ripples
       sim.pingEffects.forEach((p) => {
@@ -675,7 +688,7 @@
       this.drawRig(ctx, sim);
 
       // Subtle mouse aim reticle inside lab
-      if (input.mouseActive && input.mouseWorld && sim.started && !sim.target.locked) {
+      if (input.mouseActive && input.mouseWorld && sim.started && !sim.paused && !sim.allTargetsLocked()) {
         const mx = input.mouseWorld.x;
         const my = input.mouseWorld.y;
         if (mx >= 0 && mx <= sim.worldWidth && my >= 0 && my <= sim.worldHeight) {
@@ -759,67 +772,72 @@
       ctx.restore();
     }
 
-    drawTarget(ctx, sim) {
-      const { target, lockProgress } = sim;
-      if (target.revealAlpha <= 0.01 && !target.locked) return;
+    drawTargets(ctx, sim) {
+      const { targets, lockProgress } = sim;
+      const activeTarget = sim.getActiveTarget();
 
-      const alpha = target.locked ? 1 : target.revealAlpha;
-      ctx.save();
-      ctx.translate(target.x, target.y);
+      for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        if (target.revealAlpha <= 0.01 && !target.locked) continue;
 
-      // Pulsing IR thermal halo
-      const pulse = 1 + Math.sin(this.time * 3.5) * 0.08;
-      const haloGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 * pulse);
-      haloGrad.addColorStop(0, `rgba(255, 214, 122, ${0.8 * alpha})`);
-      haloGrad.addColorStop(0.4, `rgba(255, 136, 40, ${0.38 * alpha})`);
-      haloGrad.addColorStop(1, 'rgba(255, 90, 20, 0)');
-      ctx.fillStyle = haloGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
-      ctx.fill();
+        const alpha = target.locked ? 1 : target.revealAlpha;
+        ctx.save();
+        ctx.translate(target.x, target.y);
 
-      // Emitter housing
-      ctx.fillStyle = `rgba(34, 24, 18, ${alpha})`;
-      ctx.strokeStyle = target.locked
-        ? '#58d68d'
-        : `rgba(255, 190, 88, ${alpha})`;
-      ctx.lineWidth = target.locked ? 2.5 : 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Glowing inner heat core
-      ctx.fillStyle = `rgba(255, 228, 158, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Lock progress ring around target when locking
-      if (lockProgress > 0.02 && !target.locked) {
-        ctx.strokeStyle = '#ffd166';
-        ctx.lineWidth = 3;
+        // Pulsing IR thermal halo
+        const pulse = 1 + Math.sin(this.time * 3.5 + i) * 0.08;
+        const haloGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 * pulse);
+        haloGrad.addColorStop(0, `rgba(255, 214, 122, ${0.8 * alpha})`);
+        haloGrad.addColorStop(0.4, `rgba(255, 136, 40, ${0.38 * alpha})`);
+        haloGrad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+        ctx.fillStyle = haloGrad;
         ctx.beginPath();
-        ctx.arc(0, 0, target.radius + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lockProgress);
-        ctx.stroke();
-      }
+        ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
+        ctx.fill();
 
-      if (target.locked) {
-        ctx.strokeStyle = 'rgba(88, 214, 141, 0.8)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 4]);
+        // Emitter housing
+        ctx.fillStyle = `rgba(34, 24, 18, ${alpha})`;
+        ctx.strokeStyle = target.locked
+          ? '#58d68d'
+          : `rgba(255, 190, 88, ${alpha})`;
+        ctx.lineWidth = target.locked ? 2.5 : 1.6;
         ctx.beginPath();
-        ctx.arc(0, 0, target.radius + 12, 0, Math.PI * 2);
+        ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
-        ctx.setLineDash([]);
 
-        ctx.fillStyle = '#8ef0b4';
-        ctx.font = '700 11px Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('EMITTER #01 · 428 K LOCKED', 0, -target.radius - 18);
+        // Glowing inner heat core
+        ctx.fillStyle = `rgba(255, 228, 158, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lock progress ring around the active unlocked target
+        if (lockProgress > 0.02 && !target.locked && target === activeTarget) {
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, target.radius + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lockProgress);
+          ctx.stroke();
+        }
+
+        if (target.locked) {
+          ctx.strokeStyle = 'rgba(88, 214, 141, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.arc(0, 0, target.radius + 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#8ef0b4';
+          ctx.font = '700 11px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`EMITTER #0${target.id} · ${target.emitterTempK} K LOCKED`, 0, -target.radius - 18);
+        }
+
+        ctx.restore();
       }
-
-      ctx.restore();
     }
 
     drawRig(ctx, sim) {
@@ -829,7 +847,7 @@
       ctx.translate(rig.x, rig.y);
 
       // Lock progress ring around rig as well for immediate feedback
-      if (lockProgress > 0.02 && !sim.target.locked) {
+      if (lockProgress > 0.02 && !sim.allTargetsLocked()) {
         ctx.strokeStyle = 'rgba(255, 209, 102, 0.9)';
         ctx.lineWidth = 3;
         ctx.beginPath();

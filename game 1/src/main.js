@@ -8,19 +8,44 @@
     const filamentCanvas = document.getElementById('filamentCanvas');
     const traceCanvas = document.getElementById('traceCanvas');
 
-    const introOverlay = document.getElementById('introOverlay');
+    const mainMenuOverlay = document.getElementById('mainMenuOverlay');
+    const levelSelectOverlay = document.getElementById('levelSelectOverlay');
+    const instructionsOverlay = document.getElementById('instructionsOverlay');
     const completeOverlay = document.getElementById('completeOverlay');
-    const startTrainingBtn = document.getElementById('startTrainingBtn');
+
+    const playBtn = document.getElementById('playBtn');
+    const levelSelectBtn = document.getElementById('levelSelectBtn');
+    const instructionsBtn = document.getElementById('instructionsBtn');
+    const restartMenuBtn = document.getElementById('restartMenuBtn');
+    const menuLevelName = document.getElementById('menuLevelName');
+
+    const levelGrid = document.getElementById('levelGrid');
+    const levelBackBtn = document.getElementById('levelBackBtn');
+    const levelLaunchBtn = document.getElementById('levelLaunchBtn');
+
+    const instructionsBackBtn = document.getElementById('instructionsBackBtn');
+    const instructionsPlayBtn = document.getElementById('instructionsPlayBtn');
+
     const replayBtn = document.getElementById('replayBtn');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const completeMenuBtn = document.getElementById('completeMenuBtn');
+
+    const menuBtn = document.getElementById('menuBtn');
     const resetBtn = document.getElementById('resetBtn');
     const audioToggleBtn = document.getElementById('audioToggleBtn');
     const audioIcon = document.getElementById('audioIcon');
+
+    const phasePill = document.getElementById('phasePill');
+    const levelTitle = document.getElementById('levelTitle');
+    const labBayText = document.getElementById('labBayText');
+    const emFieldChip = document.getElementById('emFieldChip');
+    const emFieldText = document.getElementById('emFieldText');
+    const targetCountChip = document.getElementById('targetCountChip');
 
     const stepBadge = document.getElementById('stepBadge');
     const trainingTitle = document.getElementById('trainingTitle');
     const trainingDesc = document.getElementById('trainingDesc');
     const trainingProgressFill = document.getElementById('trainingProgressFill');
-    const targetCountChip = document.getElementById('targetCountChip');
 
     const filamentStatePill = document.getElementById('filamentStatePill');
     const signalReadout = document.getElementById('signalReadout');
@@ -32,6 +57,9 @@
     const aimModeReadout = document.getElementById('aimModeReadout');
     const lockReadyTag = document.getElementById('lockReadyTag');
 
+    const completeEyebrow = document.getElementById('completeEyebrow');
+    const completeTitle = document.getElementById('completeTitle');
+    const completeLead = document.getElementById('completeLead');
     const statTime = document.getElementById('statTime');
     const statTemp = document.getElementById('statTemp');
     const statAccuracy = document.getElementById('statAccuracy');
@@ -54,6 +82,108 @@
     };
 
     let completionShown = false;
+    let pendingCompleteTimer = null;
+
+    function clearPendingCompletion() {
+      if (pendingCompleteTimer !== null) {
+        clearTimeout(pendingCompleteTimer);
+        pendingCompleteTimer = null;
+      }
+    }
+
+    function hideAllOverlays() {
+      mainMenuOverlay.classList.add('hidden');
+      levelSelectOverlay.classList.add('hidden');
+      instructionsOverlay.classList.add('hidden');
+      completeOverlay.classList.add('hidden');
+    }
+
+    function isAnyMenuOverlayOpen() {
+      return (
+        !mainMenuOverlay.classList.contains('hidden') ||
+        !levelSelectOverlay.classList.contains('hidden') ||
+        !instructionsOverlay.classList.contains('hidden') ||
+        !completeOverlay.classList.contains('hidden')
+      );
+    }
+
+    function syncLevelMetadataUI() {
+      const cfg = sim.getLevelConfig();
+      phasePill.textContent = cfg.phaseLabel;
+      levelTitle.textContent = cfg.title;
+      labBayText.textContent = cfg.bayLabel;
+      emFieldText.textContent = cfg.emLabel;
+      emFieldChip.classList.toggle('active-emp', Boolean(cfg.empEnabled));
+      menuLevelName.textContent = `${cfg.phaseLabel} — ${cfg.title}`;
+
+      const cards = levelGrid.querySelectorAll('.level-card');
+      cards.forEach((card) => {
+        const id = Number(card.dataset.levelId);
+        card.classList.toggle('active', id === sim.currentLevelId);
+      });
+    }
+
+    function openMainMenu() {
+      audio.resume();
+      clearPendingCompletion();
+      sim.pause();
+      keys.clear();
+      inputState.mousePrecision = false;
+      syncInputState();
+      hideAllOverlays();
+      syncLevelMetadataUI();
+      mainMenuOverlay.classList.remove('hidden');
+    }
+
+    function openLevelSelection() {
+      audio.resume();
+      hideAllOverlays();
+      syncLevelMetadataUI();
+      levelSelectOverlay.classList.remove('hidden');
+    }
+
+    function openInstructions() {
+      audio.resume();
+      hideAllOverlays();
+      instructionsOverlay.classList.remove('hidden');
+    }
+
+    function playOrResumeGame() {
+      audio.resume();
+      clearPendingCompletion();
+      if (sim.allTargetsLocked()) {
+        sim.reset(true);
+        completionShown = false;
+      }
+      sim.start();
+      hideAllOverlays();
+      syncLevelMetadataUI();
+      labCanvas.focus();
+    }
+
+    function restartLevel(cyclePreset) {
+      audio.resume();
+      clearPendingCompletion();
+      sim.reset(cyclePreset);
+      sim.start();
+      completionShown = false;
+      hideAllOverlays();
+      syncLevelMetadataUI();
+      labCanvas.focus();
+    }
+
+    function selectLevel(levelId, launchImmediately) {
+      audio.resume();
+      clearPendingCompletion();
+      sim.setLevel(levelId, false);
+      completionShown = false;
+      syncLevelMetadataUI();
+      if (launchImmediately) {
+        sim.start();
+        hideAllOverlays();
+        labCanvas.focus();
+      }
+    }
 
     function syncInputState() {
       inputState.up = keys.has('KeyW') || keys.has('ArrowUp');
@@ -70,33 +200,57 @@
         keys.has('ShiftLeft') || keys.has('ShiftRight') || inputState.mousePrecision;
     }
 
-    function startCalibration() {
-      audio.resume();
-      sim.start();
-      introOverlay.classList.add('hidden');
-      labCanvas.focus();
-    }
-
-    function resetCalibration(randomizeTarget) {
-      audio.resume();
-      sim.reset(randomizeTarget);
-      sim.start();
-      completionShown = false;
-      completeOverlay.classList.add('hidden');
-      introOverlay.classList.add('hidden');
-      labCanvas.focus();
-    }
-
     function toggleAudio() {
       audio.resume();
       const muted = audio.toggleMute();
       audioIcon.textContent = muted ? '🔇' : '🔊';
     }
 
-    startTrainingBtn.addEventListener('click', startCalibration);
-    replayBtn.addEventListener('click', () => resetCalibration(true));
-    resetBtn.addEventListener('click', () => resetCalibration(true));
+    // Main Menu & Sub-menu bindings
+    playBtn.addEventListener('click', playOrResumeGame);
+    levelSelectBtn.addEventListener('click', openLevelSelection);
+    instructionsBtn.addEventListener('click', openInstructions);
+    restartMenuBtn.addEventListener('click', () => restartLevel(true));
+
+    levelGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.level-card');
+      if (!card) return;
+      const levelId = Number(card.dataset.levelId);
+      if (levelId) {
+        selectLevel(levelId, false);
+      }
+    });
+
+    levelGrid.addEventListener('dblclick', (e) => {
+      const card = e.target.closest('.level-card');
+      if (!card) return;
+      const levelId = Number(card.dataset.levelId);
+      if (levelId) {
+        selectLevel(levelId, true);
+      }
+    });
+
+    levelBackBtn.addEventListener('click', openMainMenu);
+    levelLaunchBtn.addEventListener('click', playOrResumeGame);
+
+    instructionsBackBtn.addEventListener('click', openMainMenu);
+    instructionsPlayBtn.addEventListener('click', playOrResumeGame);
+
+    // Top bar & Completion bindings
+    menuBtn.addEventListener('click', openMainMenu);
+    resetBtn.addEventListener('click', () => restartLevel(true));
     audioToggleBtn.addEventListener('click', toggleAudio);
+
+    replayBtn.addEventListener('click', () => restartLevel(true));
+    completeMenuBtn.addEventListener('click', openMainMenu);
+    nextLevelBtn.addEventListener('click', () => {
+      const nextId = sim.currentLevelId + 1;
+      if (nextId <= sim.levels.length) {
+        selectLevel(nextId, true);
+      } else {
+        openMainMenu();
+      }
+    });
 
     labCanvas.addEventListener('mousemove', (e) => {
       inputState.mouseActive = true;
@@ -105,7 +259,7 @@
 
     labCanvas.addEventListener('mousedown', (e) => {
       audio.resume();
-      if (!sim.started) return;
+      if (!sim.started || sim.paused || isAnyMenuOverlayOpen()) return;
 
       if (e.button === 2) {
         inputState.mousePrecision = true;
@@ -142,18 +296,29 @@
       if (e.repeat) return;
       audio.resume();
 
+      if (e.code === 'Escape') {
+        if (!mainMenuOverlay.classList.contains('hidden') && sim.started && !sim.allTargetsLocked()) {
+          playOrResumeGame();
+        } else {
+          openMainMenu();
+        }
+        return;
+      }
+
       if (e.code === 'KeyM') {
         toggleAudio();
         return;
       }
 
       if (e.code === 'KeyR') {
-        resetCalibration(true);
+        restartLevel(true);
         return;
       }
 
-      if ((e.code === 'Space' || e.code === 'Enter') && !sim.started) {
-        startCalibration();
+      if (isAnyMenuOverlayOpen()) {
+        if ((e.code === 'Space' || e.code === 'Enter') && !mainMenuOverlay.classList.contains('hidden')) {
+          playOrResumeGame();
+        }
         return;
       }
 
@@ -183,6 +348,9 @@
     function updateHud() {
       const s = sim.sensor;
       const pct = Math.round(s.smoothedSignal * 100);
+      const lockedCount = sim.lockedTargetCount();
+      const totalCount = sim.totalTargetCount();
+      const allLocked = sim.allTargetsLocked();
 
       signalReadout.textContent = `${(s.smoothedSignal * 100).toFixed(1)}%`;
       signalBar.style.width = `${pct}%`;
@@ -208,21 +376,19 @@
         filamentStatePill.textContent = 'COLD BASELINE';
       }
 
-      // Lock tag
+      // Lock tag & target counter
       lockReadyTag.className = 'lock-tag';
-      if (sim.target.locked) {
+      targetCountChip.textContent = `TARGETS: ${lockedCount} / ${totalCount} LOCKED`;
+      if (allLocked) {
         lockReadyTag.textContent = 'LOCKED';
         lockReadyTag.classList.add('locked');
-        targetCountChip.textContent = 'TARGETS: 1 / 1 LOCKED';
         targetCountChip.classList.add('locked');
       } else if (s.smoothedSignal >= LOCK_SIGNAL_THRESHOLD) {
         lockReadyTag.textContent = 'LOCK READY';
         lockReadyTag.classList.add('ready');
-        targetCountChip.textContent = 'TARGETS: 0 / 1 LOCKED';
         targetCountChip.classList.remove('locked');
       } else {
         lockReadyTag.textContent = 'SEEKING';
-        targetCountChip.textContent = 'TARGETS: 0 / 1 LOCKED';
         targetCountChip.classList.remove('locked');
       }
 
@@ -234,19 +400,29 @@
       trainingProgressFill.style.width = `${stepInfo.progress}%`;
 
       // Completion modal
-      if (sim.target.locked && !completionShown) {
+      if (allLocked && !completionShown) {
         completionShown = true;
         audio.playLockComplete();
+        const cfg = sim.getLevelConfig();
+        completeEyebrow.textContent = `CALIBRATION COMPLETE · ${cfg.phaseLabel}`;
+        completeTitle.textContent = totalCount > 1 ? 'All Thermal Targets Locked' : 'Thermal Target Locked';
+        completeLead.textContent = `Completed ${cfg.title}. All ${totalCount} hidden infrared emitter${totalCount > 1 ? 's' : ''} locked cleanly.`;
+        nextLevelBtn.classList.toggle('hidden', sim.currentLevelId >= sim.levels.length);
+
         statTime.textContent = `${sim.elapsedSeconds.toFixed(1)} s`;
         statTemp.textContent = `${Math.round(sim.sensor.peakTempObservedK)} K`;
         statAccuracy.textContent = `${sim.getAlignmentPercent()}%`;
-        setTimeout(() => {
-          if (sim.target.locked) {
+        clearPendingCompletion();
+        pendingCompleteTimer = setTimeout(() => {
+          pendingCompleteTimer = null;
+          if (sim.allTargetsLocked()) {
             completeOverlay.classList.remove('hidden');
           }
         }, 700);
       }
     }
+
+    syncLevelMetadataUI();
 
     let lastTime = performance.now();
     function frame(now) {
@@ -255,7 +431,11 @@
 
       sim.update(dt, inputState);
       renderer.render(sim, inputState, dt);
-      audio.updateSensor(sim.sensor.smoothedSignal, sim.sensor.glow, sim.started && !sim.target.locked);
+      audio.updateSensor(
+        sim.sensor.smoothedSignal,
+        sim.sensor.glow,
+        sim.started && !sim.paused && !sim.allTargetsLocked()
+      );
       updateHud();
 
       requestAnimationFrame(frame);
