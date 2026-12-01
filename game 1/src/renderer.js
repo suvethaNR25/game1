@@ -52,11 +52,8 @@
       this.bgCacheWorldW = 0;
       this.bgCacheWorldH = 0;
 
-      // Animated vacuum lab descriptors populated when background cache builds
+      // Animated vacuum tube descriptors populated when background cache builds
       this.vacuumTubes = [];
-      this.glassAnodes = [];
-      this.tungstenSensors = [];
-      this.bolometerArrays = [];
       this.gauges = [];
       this.dustMotes = this.createDustMotes(28);
     }
@@ -94,9 +91,6 @@
       ctx.scale(scale, scale);
 
       this.vacuumTubes = [];
-      this.glassAnodes = [];
-      this.tungstenSensors = [];
-      this.bolometerArrays = [];
       this.gauges = [];
       this.drawStaticVacuumLab(ctx, sim);
 
@@ -191,44 +185,20 @@
       ctx.fillStyle = 'rgba(128, 172, 212, 0.13)';
       ctx.font = '600 12px Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('VACUUM LAB · BOLOMETER CALIBRATION BAY', cx, cy + 194);
+      ctx.fillText('VACUUM LAB BAY 01 · CALM BASELINE · NO EMP', cx, cy + 194);
 
       // 5. Perimeter dark steel bulkhead walls & vacuum manifold pipes
       this.drawPerimeterWallsAndPipes(ctx, W, H);
 
-      // 6. Top & bottom central Vacuum Tube & Glass Anode Banks
+      // 6. Top & bottom central Vacuum Tube Banks
       this.drawVacuumTubeBank(ctx, 318, 14, 364, 52, 7, 'top');
       this.drawVacuumTubeBank(ctx, 344, H - 66, 312, 52, 5, 'bottom');
 
-      // 7. Side wall vertical glass-anode vacuum ballast conduits
+      // 7. Side wall vertical vacuum ballast tubes
       this.drawSideVacuumConduit(ctx, 10, 128, 22, 384, 'left');
       this.drawSideVacuumConduit(ctx, W - 32, 128, 22, 384, 'right');
 
-      // 8. Sealed Vacuum Chambers (perimeter manifold bays + flush floor viewports)
-      this.drawVacuumChamberUnit(ctx, 240, 36, 72, 42, 'CHAMBER V-1');
-      this.drawVacuumChamberUnit(ctx, 688, 36, 72, 42, 'CHAMBER V-2');
-      this.drawFloorVacuumChamber(ctx, 304, 154, 108, 62, 'VACUUM CHAMBER A', 1);
-      this.drawFloorVacuumChamber(ctx, 304, 424, 108, 62, 'VACUUM CHAMBER B', 2);
-
-      // 9. Flush Bolometer Arrays (calibration corridor + perimeter flanks)
-      this.drawBolometerArray(ctx, 436, 114, 128, 42, 6, 2, 'BOLOMETER ARRAY N-01');
-      this.drawBolometerArray(ctx, 436, 484, 128, 42, 6, 2, 'BOLOMETER ARRAY S-02');
-      this.drawBolometerArray(ctx, 106, 260, 40, 120, 2, 5, 'ARRAY W-03');
-      this.drawBolometerArray(ctx, 868, 260, 40, 120, 2, 5, 'ARRAY E-04');
-
-      // 10. Perimeter & bay Tungsten-Glow Reference Sensors
-      [
-        { x: 214, y: 112, label: 'TG-1' },
-        { x: 500, y: 94, label: 'TG-2' },
-        { x: 786, y: 112, label: 'TG-3' },
-        { x: 214, y: 528, label: 'TG-4' },
-        { x: 500, y: 546, label: 'TG-5' },
-        { x: 786, y: 528, label: 'TG-6' }
-      ].forEach((probe, idx) => {
-        this.drawStaticTungstenSensor(ctx, probe.x, probe.y, probe.label, idx);
-      });
-
-      // 11. Perimeter laboratory stations (preserving sim.props positions)
+      // 8. Perimeter laboratory stations (preserving sim.props positions)
       sim.props.forEach((prop, idx) => {
         this.drawLabStation(ctx, prop, idx);
       });
@@ -461,7 +431,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Three vertical glass anode / ballast vacuum tubes
+      // Three vertical glass discharge / ballast vacuum tubes
       const segH = 92;
       const gap = 26;
       const startY = y + 26;
@@ -469,28 +439,21 @@
         const ty = startY + i * (segH + gap);
         const cx = x + w / 2;
 
-        // Brass anode/cathode end caps
-        ctx.fillStyle = '#4a3726';
+        // End caps
+        ctx.fillStyle = '#3a2d22';
         ctx.fillRect(cx - 6, ty - 4, 12, 6);
         ctx.fillRect(cx - 6, ty + segH - 2, 12, 6);
 
-        // Evacuated glass cylinder envelope
+        // Glass cylinder
         ctx.fillStyle = 'rgba(10, 17, 25, 0.92)';
-        ctx.strokeStyle = 'rgba(165, 208, 244, 0.28)';
+        ctx.strokeStyle = 'rgba(155, 195, 230, 0.24)';
         ctx.lineWidth = 1;
-        ctx.fillRect(cx - 5.5, ty + 2, 11, segH - 4);
-        ctx.strokeRect(cx - 5.5, ty + 2, 11, segH - 4);
+        ctx.fillRect(cx - 5, ty + 2, 10, segH - 4);
+        ctx.strokeRect(cx - 5, ty + 2, 10, segH - 4);
 
-        // Internal nickel anode sleeve & mica spacers
-        ctx.fillStyle = 'rgba(84, 104, 124, 0.35)';
-        ctx.fillRect(cx - 3, ty + 16, 6, segH - 32);
-        ctx.fillStyle = 'rgba(175, 200, 224, 0.35)';
-        ctx.fillRect(cx - 4.5, ty + 14, 9, 2);
-        ctx.fillRect(cx - 4.5, ty + segH - 16, 9, 2);
-
-        // Specular glass highlight stripe
-        ctx.fillStyle = 'rgba(210, 236, 255, 0.18)';
-        ctx.fillRect(cx - 3.5, ty + 4, 1.5, segH - 8);
+        // Glass highlight stripe
+        ctx.fillStyle = 'rgba(200, 230, 255, 0.14)';
+        ctx.fillRect(cx - 3, ty + 4, 1.5, segH - 8);
 
         this.vacuumTubes.push({
           x: cx,
@@ -501,252 +464,6 @@
           speed: 1.8
         });
       }
-    }
-
-    drawVacuumChamberUnit(ctx, x, y, w, h, label) {
-      // Heavy sealed stainless chamber housing
-      ctx.fillStyle = '#0d1520';
-      ctx.strokeStyle = 'rgba(128, 172, 212, 0.28)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Bolted flange rim
-      ctx.strokeStyle = 'rgba(170, 202, 232, 0.14)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
-
-      // Twin glass anode cylinders inside chamber viewport
-      this.drawStaticGlassAnode(ctx, x + 22, y + 20, 9, 24, 'cyan', x);
-      this.drawStaticGlassAnode(ctx, x + w - 22, y + 20, 9, 24, 'amber', x + 7);
-
-      ctx.fillStyle = 'rgba(142, 165, 188, 0.56)';
-      ctx.font = '600 7.5px Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(label, x + w / 2, y + h - 4);
-    }
-
-    drawFloorVacuumChamber(ctx, x, y, w, h, label, chamberIdx) {
-      // Flush floor-recessed armored vacuum pit bezel
-      ctx.fillStyle = 'rgba(4, 7, 12, 0.92)';
-      ctx.strokeStyle = 'rgba(118, 162, 202, 0.24)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 8);
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner gasket seal & corner flange bolts
-      ctx.strokeStyle = 'rgba(90, 130, 166, 0.18)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(x + 5, y + 5, w - 10, h - 10, 5);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(155, 185, 215, 0.28)';
-      [
-        [x + 6, y + 6],
-        [x + w - 6, y + 6],
-        [x + 6, y + h - 6],
-        [x + w - 6, y + h - 6]
-      ].forEach(([bx, by]) => {
-        ctx.beginPath();
-        ctx.arc(bx, by, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Evacuated interior chamber cavity
-      const pitGrad = ctx.createRadialGradient(x + w / 2, y + h / 2, 4, x + w / 2, y + h / 2, w * 0.55);
-      pitGrad.addColorStop(0, '#0a131d');
-      pitGrad.addColorStop(1, '#04070b');
-      ctx.fillStyle = pitGrad;
-      ctx.beginPath();
-      ctx.roundRect(x + 9, y + 9, w - 18, h - 18, 4);
-      ctx.fill();
-
-      // Horizontal paired Glass Anode Tubes mounted inside the vacuum chamber
-      const tubeY = y + h / 2 - 2;
-      this.drawStaticGlassAnode(ctx, x + 28, tubeY, 10, 32, 'cyan', chamberIdx * 19 + 1, true);
-      this.drawStaticGlassAnode(ctx, x + w - 28, tubeY, 10, 32, 'amber', chamberIdx * 19 + 2, true);
-
-      // Internal copper bus bridge between glass anodes
-      ctx.strokeStyle = 'rgba(196, 134, 76, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + 38, tubeY);
-      ctx.lineTo(x + w - 38, tubeY);
-      ctx.stroke();
-
-      // Armoured quartz glass viewport diagonal reflection
-      ctx.strokeStyle = 'rgba(205, 232, 255, 0.08)';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(x + 16, y + h - 14);
-      ctx.lineTo(x + 44, y + 14);
-      ctx.moveTo(x + 56, y + h - 14);
-      ctx.lineTo(x + 84, y + 14);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(128, 164, 196, 0.42)';
-      ctx.font = '600 7.5px Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(label, x + w / 2, y + h - 2);
-    }
-
-    drawStaticGlassAnode(ctx, cx, cy, radius, length, kind, seedIdx, horizontal = false) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      if (horizontal) {
-        ctx.rotate(Math.PI / 2);
-      }
-
-      const halfL = length / 2;
-
-      // Ceramic feedthrough end-collars
-      ctx.fillStyle = '#2c221b';
-      ctx.strokeStyle = '#755a44';
-      ctx.lineWidth = 1.1;
-      ctx.fillRect(-radius * 0.72, -halfL - 3, radius * 1.44, 5);
-      ctx.strokeRect(-radius * 0.72, -halfL - 3, radius * 1.44, 5);
-      ctx.fillRect(-radius * 0.72, halfL - 2, radius * 1.44, 5);
-      ctx.strokeRect(-radius * 0.72, halfL - 2, radius * 1.44, 5);
-
-      // Glass envelope body
-      const glassGrad = ctx.createLinearGradient(-radius, 0, radius, 0);
-      glassGrad.addColorStop(0, 'rgba(130, 178, 220, 0.22)');
-      glassGrad.addColorStop(0.35, 'rgba(28, 44, 62, 0.65)');
-      glassGrad.addColorStop(0.75, 'rgba(10, 18, 28, 0.88)');
-      glassGrad.addColorStop(1, 'rgba(165, 210, 245, 0.2)');
-      ctx.fillStyle = glassGrad;
-      ctx.strokeStyle = 'rgba(176, 218, 250, 0.42)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.roundRect(-radius, -halfL, radius * 2, length, radius * 0.7);
-      ctx.fill();
-      ctx.stroke();
-
-      // Silver getter cap on anode crown
-      ctx.fillStyle = 'rgba(175, 198, 218, 0.22)';
-      ctx.beginPath();
-      ctx.roundRect(-radius + 1, -halfL + 1, radius * 2 - 2, 5, 3);
-      ctx.fill();
-
-      // Internal perforated anode sleeve
-      ctx.strokeStyle = 'rgba(140, 165, 190, 0.5)';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(-radius * 0.52, -halfL + 6, radius * 1.04, length - 12);
-
-      // Specular glass highlight line
-      ctx.strokeStyle = 'rgba(225, 244, 255, 0.34)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-radius * 0.58, -halfL + 4);
-      ctx.lineTo(-radius * 0.58, halfL - 4);
-      ctx.stroke();
-
-      ctx.restore();
-
-      this.glassAnodes.push({
-        x: cx,
-        y: cy,
-        radius,
-        length,
-        horizontal,
-        kind,
-        phase: seeded(seedIdx * 11 + 5) * Math.PI * 2,
-        speed: 1.5 + seeded(seedIdx * 7 + 2) * 1.3
-      });
-    }
-
-    drawBolometerArray(ctx, x, y, w, h, cols, rows, label) {
-      // Recessed ceramic & dark steel detector housing
-      ctx.fillStyle = 'rgba(7, 12, 19, 0.94)';
-      ctx.strokeStyle = 'rgba(92, 152, 184, 0.28)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      // Gold busbar frame around micro-bridge matrix
-      const padX = 8;
-      const padTop = 7;
-      const padBottom = 13;
-      const gridW = w - padX * 2;
-      const gridH = h - padTop - padBottom;
-      ctx.strokeStyle = 'rgba(202, 152, 72, 0.3)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + padX - 2, y + padTop - 2, gridW + 4, gridH + 4);
-
-      const cellW = gridW / cols;
-      const cellH = gridH / rows;
-      const cells = [];
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const cx = x + padX + c * cellW + cellW / 2;
-          const cy = y + padTop + r * cellH + cellH / 2;
-          const cw = Math.max(4, cellW - 4);
-          const ch = Math.max(4, cellH - 4);
-
-          ctx.fillStyle = '#0e1a26';
-          ctx.strokeStyle = 'rgba(116, 166, 200, 0.26)';
-          ctx.lineWidth = 0.9;
-          ctx.fillRect(cx - cw / 2, cy - ch / 2, cw, ch);
-          ctx.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch);
-
-          cells.push({ x: cx, y: cy, w: cw, h: ch, phase: (r * cols + c) * 0.45 });
-        }
-      }
-
-      this.bolometerArrays.push({ x, y, w, h, cells });
-
-      ctx.fillStyle = 'rgba(128, 172, 202, 0.5)';
-      ctx.font = '600 7.2px Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(label, x + w / 2, y + h - 3);
-    }
-
-    drawStaticTungstenSensor(ctx, x, y, label, idx) {
-      // Brass & ceramic recessed sensor well
-      ctx.fillStyle = '#151c24';
-      ctx.strokeStyle = 'rgba(182, 134, 82, 0.45)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(x, y, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Quartz dome window
-      const dome = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, 9.5);
-      dome.addColorStop(0, 'rgba(92, 134, 174, 0.26)');
-      dome.addColorStop(1, 'rgba(6, 10, 15, 0.95)');
-      ctx.fillStyle = dome;
-      ctx.beginPath();
-      ctx.arc(x, y, 9.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(182, 220, 250, 0.28)';
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(142, 172, 198, 0.45)';
-      ctx.font = '600 7px Consolas, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(label, x, y + 14);
-
-      this.tungstenSensors.push({
-        x,
-        y,
-        phase: seeded(idx * 9 + 1) * Math.PI * 2,
-        heat: 0
-      });
     }
 
     drawLabStation(ctx, prop, idx) {
@@ -811,24 +528,7 @@
       }
     }
 
-    computeConeExcitation(px, py, sim) {
-      const dx = px - sim.rig.x;
-      const dy = py - sim.rig.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > sim.rig.beamRange * 0.95) return 0;
-
-      const angToPoint = Math.atan2(dy, dx);
-      let diff = angToPoint - sim.rig.angle;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-
-      if (Math.abs(diff) > sim.rig.beamHalfAngle) return 0;
-      const angFactor = 1 - Math.abs(diff) / sim.rig.beamHalfAngle;
-      const distFactor = 1 - dist / (sim.rig.beamRange * 0.95);
-      return Math.max(0, Math.min(1, angFactor * (0.45 + 0.55 * distFactor)));
-    }
-
-    drawAnimatedVacuumEffects(ctx, dt, sim) {
+    drawAnimatedVacuumEffects(ctx, dt) {
       // 1. Subtle glowing cathode filaments inside vacuum tubes
       for (let i = 0; i < this.vacuumTubes.length; i++) {
         const t = this.vacuumTubes[i];
@@ -860,119 +560,7 @@
         ctx.fill();
       }
 
-      // 2. Glass Anode internal discharge & collector filament glow
-      for (let i = 0; i < this.glassAnodes.length; i++) {
-        const a = this.glassAnodes[i];
-        const empBoost = sim && sim.empStrength ? sim.empStrength * 0.4 : 0;
-        const pulse = 0.72 + 0.28 * Math.sin(this.time * a.speed + a.phase) + empBoost;
-        const isCyan = a.kind === 'cyan';
-
-        ctx.save();
-        ctx.translate(a.x, a.y);
-        if (a.horizontal) {
-          ctx.rotate(Math.PI / 2);
-        }
-
-        const glowR = a.radius * 1.9;
-        const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, glowR);
-        if (isCyan) {
-          halo.addColorStop(0, `rgba(120, 238, 248, ${0.38 * pulse})`);
-          halo.addColorStop(0.6, `rgba(54, 172, 212, ${0.14 * pulse})`);
-          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        } else {
-          halo.addColorStop(0, `rgba(255, 176, 82, ${0.42 * pulse})`);
-          halo.addColorStop(0.6, `rgba(232, 92, 26, ${0.15 * pulse})`);
-          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        }
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Central anode-cathode filament spine
-        ctx.strokeStyle = isCyan
-          ? `rgba(190, 250, 255, ${0.65 * Math.min(1, pulse)})`
-          : `rgba(255, 224, 148, ${0.7 * Math.min(1, pulse)})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(0, -a.length * 0.28);
-        ctx.lineTo(0, a.length * 0.28);
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      // 3. Reactive Bolometer Array pixel matrix
-      for (let i = 0; i < this.bolometerArrays.length; i++) {
-        const arr = this.bolometerArrays[i];
-        const centerExcite = sim ? this.computeConeExcitation(arr.x + arr.w / 2, arr.y + arr.h / 2, sim) : 0;
-        const activeGlow = sim ? sim.sensor.glow : 0;
-
-        for (let c = 0; c < arr.cells.length; c++) {
-          const cell = arr.cells[c];
-          const wave = 0.22 + 0.16 * Math.sin(this.time * 2.2 + cell.phase);
-          const cellExcite = sim && sim.started
-            ? Math.max(wave, centerExcite * (0.6 + 0.4 * activeGlow))
-            : wave;
-
-          if (cellExcite > 0.36) {
-            const warm = Math.min(1, (cellExcite - 0.36) / 0.64);
-            ctx.fillStyle = `rgba(255, ${Math.round(lerp(158, 224, warm))}, ${Math.round(lerp(64, 128, warm))}, ${0.22 + warm * 0.6})`;
-          } else {
-            ctx.fillStyle = `rgba(74, 212, 198, ${0.12 + cellExcite * 0.55})`;
-          }
-          ctx.fillRect(cell.x - cell.w / 2 + 1, cell.y - cell.h / 2 + 1, Math.max(2, cell.w - 2), Math.max(2, cell.h - 2));
-        }
-      }
-
-      // 4. Perimeter Tungsten-Glow Reference Sensors (heat up when swept or near emitter)
-      const smooth = 1 - Math.exp(-9 * dt);
-      for (let i = 0; i < this.tungstenSensors.length; i++) {
-        const probe = this.tungstenSensors[i];
-        let targetHeat = 0.14 + 0.04 * Math.sin(this.time * 1.9 + probe.phase);
-
-        if (sim && sim.started) {
-          const coneHit = this.computeConeExcitation(probe.x, probe.y, sim);
-          targetHeat = Math.max(targetHeat, coneHit * (0.45 + 0.55 * sim.sensor.glow));
-          for (let tIdx = 0; tIdx < sim.targets.length; tIdx++) {
-            const tgt = sim.targets[tIdx];
-            const d = Math.hypot(tgt.x - probe.x, tgt.y - probe.y);
-            if (d < 170) {
-              targetHeat = Math.max(targetHeat, (1 - d / 170) * (tgt.locked ? 0.85 : 0.52));
-            }
-          }
-        }
-
-        probe.heat += (targetHeat - probe.heat) * smooth;
-        const h = Math.max(0, Math.min(1, probe.heat));
-        const col = tungstenColor(h);
-
-        if (h > 0.22) {
-          const bloom = ctx.createRadialGradient(probe.x, probe.y, 1, probe.x, probe.y, 18 * (0.6 + h));
-          bloom.addColorStop(0, `rgba(255, 206, 118, ${0.42 * h})`);
-          bloom.addColorStop(0.55, `rgba(255, 112, 32, ${0.18 * h})`);
-          bloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = bloom;
-          ctx.beginPath();
-          ctx.arc(probe.x, probe.y, 18 * (0.6 + h), 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Mini coiled tungsten filament inside quartz probe window
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.6;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(probe.x - 5.5, probe.y);
-        ctx.lineTo(probe.x - 3, probe.y - 3);
-        ctx.lineTo(probe.x, probe.y + 3);
-        ctx.lineTo(probe.x + 3, probe.y - 3);
-        ctx.lineTo(probe.x + 5.5, probe.y);
-        ctx.stroke();
-      }
-
-      // 5. Gentle pressure gauge needle drift
+      // 2. Gentle pressure gauge needle drift
       ctx.strokeStyle = '#ffb347';
       ctx.lineWidth = 1.2;
       for (let i = 0; i < this.gauges.length; i++) {
@@ -984,7 +572,7 @@
         ctx.stroke();
       }
 
-      // 6. Faint drifting dust motes in the dark laboratory air
+      // 3. Faint drifting dust motes in the dark laboratory air
       for (let i = 0; i < this.dustMotes.length; i++) {
         const m = this.dustMotes[i];
         m.x += m.vx * dt;
@@ -1060,27 +648,14 @@
       // Cached dark vacuum tube laboratory background
       ctx.drawImage(this.bgCacheCanvas, 0, 0, sim.worldWidth, sim.worldHeight);
 
-      // Animated vacuum-tube & glass-anode glow, bolometer arrays, tungsten sensors, gauge drift, and dust motes
-      this.drawAnimatedVacuumEffects(ctx, dt, sim);
+      // Animated vacuum-tube cathode glow, gauge drift, and air motes
+      this.drawAnimatedVacuumEffects(ctx, dt);
 
       // Draw sensor aperture cone underneath rig
       this.drawSensorCone(ctx, sim);
 
-      // Draw hidden heat sources (only become visible via IR reveal or lock)
-      this.drawTargets(ctx, sim);
-
-      // Subtle EMP interference pulse wave (Level 3)
-      if (sim.empStrength > 0.02) {
-        const pulseR = (1 - sim.empPulseRemaining / 1.1) * 580;
-        ctx.strokeStyle = `rgba(255, 179, 71, ${0.34 * sim.empStrength})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(sim.worldWidth / 2, sim.worldHeight / 2, pulseR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = `rgba(255, 165, 64, ${0.07 * sim.empStrength})`;
-        ctx.fillRect(0, 0, sim.worldWidth, sim.worldHeight);
-      }
+      // Draw hidden heat source (only becomes visible via IR reveal or lock)
+      this.drawTarget(ctx, sim);
 
       // Draw ping ripples
       sim.pingEffects.forEach((p) => {
@@ -1096,92 +671,21 @@
         ctx.stroke();
       });
 
-      // Subtle azimuth bearing ring around rig when active
-      if (sim.started && !sim.paused && !sim.allTargetsLocked()) {
-        const ringR = rig.radius + 17;
-        ctx.save();
-        ctx.translate(rig.x, rig.y);
-
-        ctx.strokeStyle = input.precision
-          ? 'rgba(255, 195, 92, 0.28)'
-          : 'rgba(74, 212, 198, 0.2)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Cardinal / 45-degree bearing ticks
-        for (let t = 0; t < 8; t++) {
-          const ang = (t / 8) * Math.PI * 2;
-          const inner = t % 2 === 0 ? ringR - 4 : ringR - 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(ang) * inner, Math.sin(ang) * inner);
-          ctx.lineTo(Math.cos(ang) * ringR, Math.sin(ang) * ringR);
-          ctx.stroke();
-        }
-
-        // Bearing marker dot along sensor direction
-        ctx.fillStyle = input.precision ? '#ffd166' : '#4ad4c6';
-        ctx.beginPath();
-        ctx.arc(Math.cos(rig.angle) * ringR, Math.sin(rig.angle) * ringR, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        const deg = ((Math.round((rig.angle * 180) / Math.PI) % 360) + 360) % 360;
-        ctx.fillStyle = input.precision ? 'rgba(255, 216, 130, 0.78)' : 'rgba(154, 196, 224, 0.65)';
-        ctx.font = '600 9px Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(`${String(deg).padStart(3, '0')}°`, 0, ringR + 5);
-
-        ctx.restore();
-      }
-
       // Draw mobile bolometer rig
       this.drawRig(ctx, sim);
 
-      // Mouse aim reticle + guide vector when in mouse aim mode
-      if (
-        input.aimMode === 'mouse' &&
-        input.mouseActive &&
-        input.mouseWorld &&
-        sim.started &&
-        !sim.paused &&
-        !sim.allTargetsLocked()
-      ) {
+      // Subtle mouse aim reticle inside lab
+      if (input.mouseActive && input.mouseWorld && sim.started && !sim.target.locked) {
         const mx = input.mouseWorld.x;
         const my = input.mouseWorld.y;
         if (mx >= 0 && mx <= sim.worldWidth && my >= 0 && my <= sim.worldHeight) {
-          const reticleColor = input.precision
-            ? 'rgba(255, 195, 92, 0.72)'
-            : 'rgba(74, 212, 198, 0.5)';
-          const rSize = input.precision ? 8 : 12;
-
-          ctx.save();
           ctx.strokeStyle = input.precision
-            ? 'rgba(255, 195, 92, 0.16)'
-            : 'rgba(74, 212, 198, 0.12)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([4, 5]);
-          ctx.beginPath();
-          ctx.moveTo(rig.x + Math.cos(rig.angle) * 26, rig.y + Math.sin(rig.angle) * 26);
-          ctx.lineTo(mx, my);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.strokeStyle = reticleColor;
+            ? 'rgba(255, 195, 92, 0.65)'
+            : 'rgba(74, 212, 198, 0.45)';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.arc(mx, my, rSize, 0, Math.PI * 2);
-          ctx.moveTo(mx - rSize - 4, my);
-          ctx.lineTo(mx - rSize + 3, my);
-          ctx.moveTo(mx + rSize - 3, my);
-          ctx.lineTo(mx + rSize + 4, my);
-          ctx.moveTo(mx, my - rSize - 4);
-          ctx.lineTo(mx, my - rSize + 3);
-          ctx.moveTo(mx, my + rSize - 3);
-          ctx.lineTo(mx, my + rSize + 4);
+          ctx.arc(mx, my, input.precision ? 9 : 13, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.restore();
         }
       }
 
@@ -1255,72 +759,67 @@
       ctx.restore();
     }
 
-    drawTargets(ctx, sim) {
-      const { targets, lockProgress } = sim;
-      const activeTarget = sim.getActiveTarget();
+    drawTarget(ctx, sim) {
+      const { target, lockProgress } = sim;
+      if (target.revealAlpha <= 0.01 && !target.locked) return;
 
-      for (let i = 0; i < targets.length; i++) {
-        const target = targets[i];
-        if (target.revealAlpha <= 0.01 && !target.locked) continue;
+      const alpha = target.locked ? 1 : target.revealAlpha;
+      ctx.save();
+      ctx.translate(target.x, target.y);
 
-        const alpha = target.locked ? 1 : target.revealAlpha;
-        ctx.save();
-        ctx.translate(target.x, target.y);
+      // Pulsing IR thermal halo
+      const pulse = 1 + Math.sin(this.time * 3.5) * 0.08;
+      const haloGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 * pulse);
+      haloGrad.addColorStop(0, `rgba(255, 214, 122, ${0.8 * alpha})`);
+      haloGrad.addColorStop(0.4, `rgba(255, 136, 40, ${0.38 * alpha})`);
+      haloGrad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
+      ctx.fill();
 
-        // Pulsing IR thermal halo
-        const pulse = 1 + Math.sin(this.time * 3.5 + i) * 0.08;
-        const haloGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 56 * pulse);
-        haloGrad.addColorStop(0, `rgba(255, 214, 122, ${0.8 * alpha})`);
-        haloGrad.addColorStop(0.4, `rgba(255, 136, 40, ${0.38 * alpha})`);
-        haloGrad.addColorStop(1, 'rgba(255, 90, 20, 0)');
-        ctx.fillStyle = haloGrad;
+      // Emitter housing
+      ctx.fillStyle = `rgba(34, 24, 18, ${alpha})`;
+      ctx.strokeStyle = target.locked
+        ? '#58d68d'
+        : `rgba(255, 190, 88, ${alpha})`;
+      ctx.lineWidth = target.locked ? 2.5 : 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing inner heat core
+      ctx.fillStyle = `rgba(255, 228, 158, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lock progress ring around target when locking
+      if (lockProgress > 0.02 && !target.locked) {
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Emitter housing
-        ctx.fillStyle = `rgba(34, 24, 18, ${alpha})`;
-        ctx.strokeStyle = target.locked
-          ? '#58d68d'
-          : `rgba(255, 190, 88, ${alpha})`;
-        ctx.lineWidth = target.locked ? 2.5 : 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, target.radius + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lockProgress);
         ctx.stroke();
-
-        // Glowing inner heat core
-        ctx.fillStyle = `rgba(255, 228, 158, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Lock progress ring around the active unlocked target
-        if (lockProgress > 0.02 && !target.locked && target === activeTarget) {
-          ctx.strokeStyle = '#ffd166';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(0, 0, target.radius + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * lockProgress);
-          ctx.stroke();
-        }
-
-        if (target.locked) {
-          ctx.strokeStyle = 'rgba(88, 214, 141, 0.8)';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.arc(0, 0, target.radius + 12, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = '#8ef0b4';
-          ctx.font = '700 11px Consolas, monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(`EMITTER #0${target.id} · ${target.emitterTempK} K LOCKED`, 0, -target.radius - 18);
-        }
-
-        ctx.restore();
       }
+
+      if (target.locked) {
+        ctx.strokeStyle = 'rgba(88, 214, 141, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, target.radius + 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#8ef0b4';
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('EMITTER #01 · 428 K LOCKED', 0, -target.radius - 18);
+      }
+
+      ctx.restore();
     }
 
     drawRig(ctx, sim) {
@@ -1330,7 +829,7 @@
       ctx.translate(rig.x, rig.y);
 
       // Lock progress ring around rig as well for immediate feedback
-      if (lockProgress > 0.02 && !sim.allTargetsLocked()) {
+      if (lockProgress > 0.02 && !sim.target.locked) {
         ctx.strokeStyle = 'rgba(255, 209, 102, 0.9)';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1360,7 +859,7 @@
       ctx.fill();
       ctx.stroke();
 
-      // Bolometer collimator barrel with quartz vacuum sensor window
+      // Bolometer collimator barrel
       ctx.fillStyle = '#273a4e';
       ctx.strokeStyle = '#8cb1d4';
       ctx.lineWidth = 1.5;
@@ -1369,41 +868,18 @@
       ctx.fill();
       ctx.stroke();
 
-      // Recessed quartz tungsten-glow sensor housing inside barrel
-      ctx.fillStyle = '#070d14';
-      ctx.strokeStyle = 'rgba(148, 200, 238, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(7, -6.5, 16, 13, 3);
-      ctx.fill();
-      ctx.stroke();
-
-      // Copper bridge electrode leads
-      ctx.strokeStyle = 'rgba(202, 146, 84, 0.7)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(9, -5);
-      ctx.lineTo(12, -5);
-      ctx.moveTo(9, 5);
-      ctx.lineTo(12, 5);
-      ctx.stroke();
-
-      // Multi-coil tungsten-glow micro-filament inside sensor aperture
+      // Exposed tungsten-glow micro-filament indicator on top of aperture
       const fColor = tungstenColor(sensor.glow);
-      if (sensor.glow > 0.12) {
+      if (sensor.glow > 0.15) {
         ctx.shadowColor = fColor;
-        ctx.shadowBlur = 16 * sensor.glow + 3;
+        ctx.shadowBlur = 14 * sensor.glow;
       }
       ctx.strokeStyle = fColor;
-      ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(12, -5);
-      ctx.lineTo(18, -3);
-      ctx.lineTo(13, 0);
-      ctx.lineTo(18, 3);
-      ctx.lineTo(12, 5);
+      ctx.moveTo(14, -4);
+      ctx.lineTo(18, 0);
+      ctx.lineTo(14, 4);
       ctx.stroke();
       ctx.shadowBlur = 0;
 
