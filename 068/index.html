@@ -85,6 +85,8 @@
       letter-spacing: .075em;
       text-transform: uppercase;
     }
+    .service-chip.weather-alert { border-color: rgba(255,201,109,.42); background: rgba(255,201,109,.08); color: #ffda92; }
+    .service-chip.weather-alert .live-dot { background: var(--amber); box-shadow: 0 0 12px rgba(255,201,109,.75); }
 
     .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgba(114,224,186,.8); }
 
@@ -175,6 +177,7 @@
       font-size: 10px;
       letter-spacing: .025em;
     }
+    .scene-tag.warning { border-color: rgba(255,201,109,.38); background: rgba(255,201,109,.07); color: #ffda92; }
 
     .canvas-wrap { position: relative; background: #b8d7dc; }
     #station-canvas { display: block; width: 100%; aspect-ratio: 1200 / 620; cursor: crosshair; }
@@ -511,6 +514,7 @@
       border-radius: 10px;
       background: rgba(255,255,255,.025);
     }
+    .signal-item.weather-warning { border-color: rgba(255,201,109,.25); background: rgba(255,201,109,.045); }
     .signal-lamp { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(114,224,186,.5); }
     .signal-lamp.caution { background: var(--amber); box-shadow: 0 0 10px rgba(255,201,109,.4); }
     .signal-lamp.failed { background: var(--red); box-shadow: 0 0 10px rgba(255,116,110,.55); }
@@ -614,7 +618,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <div class="service-chip"><span class="live-dot"></span> Day service</div>
+        <div class="service-chip" id="service-chip"><span class="live-dot"></span><span id="service-status">Day service</span></div>
         <button class="icon-button" id="sound-button" type="button" aria-label="Toggle ambient sound" title="Toggle ambient sound">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -648,8 +652,8 @@
             <span class="subtle-label">Live track layout · click a train to inspect</span>
           </div>
           <div class="scene-tags" aria-label="Station conditions">
-            <span class="scene-tag">Clear weather</span>
-            <span class="scene-tag">Visibility 10 km</span>
+            <span class="scene-tag" id="weather-tag">Clear weather</span>
+            <span class="scene-tag" id="visibility-tag">Visibility 10 km</span>
             <span class="scene-tag">4 platforms</span>
           </div>
         </div>
@@ -786,7 +790,7 @@
       </ol>
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
       <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: schedule all 8 services within 3 minutes. Arrival waves overlap at 11:02, 11:12, and 11:20; use all four platforms to keep trains moving safely. Earn +100 points per train when its arrival request and departure dispatch are each within 2 game minutes of schedule; trains already at a platform count as arrived. Same-platform conflicts remain blocked.</p>
-      <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services in 3 minutes while responding to a signal failure, platform blockage, and track closure in random order. Active alerts stop affected movements; assign a clear platform or delay an affected train by 5 minutes.</p>
+      <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services in 3 minutes while responding to random signal, platform, and track alerts. Each replay also draws heavy rain, dense fog, or night-time visibility. All conditions slow train movement and require extra safe spacing; fog demands the widest gap. Read the weather and visibility warnings, assign clear platforms, and retime affected trains by 5 minutes.</p>
       <p class="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
@@ -799,6 +803,7 @@
           <div class="signal-item"><i class="signal-lamp caution" id="platform-2-lamp"></i><div><div class="signal-name">Platform 2 signal</div><div class="signal-state" id="platform-2-signal">Route occupied</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-3-lamp"></i><div><div class="signal-name">Platform 3 signal</div><div class="signal-state" id="platform-3-signal">At stop · activate signal</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-4-lamp"></i><div><div class="signal-name">Platform 4 signal</div><div class="signal-state" id="platform-4-signal">At stop · activate signal</div></div></div>
+          <div class="signal-item" id="weather-warning-item" aria-label="Weather warning signal"><i class="signal-lamp" id="weather-warning-lamp"></i><div><div class="signal-name">Weather warning</div><div class="signal-state" id="weather-warning-state" aria-live="polite">Normal · visibility 10 km</div></div></div>
         </div>
         <div class="platform-status-grid" id="platform-status-grid" aria-label="Platform availability">
           <div class="platform-status-card" data-platform-status="1"><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 1</strong><span>AVAILABLE</span></span></div>
@@ -861,6 +866,13 @@
       const emergencyClock = document.getElementById("emergency-clock");
       const emergencyHistoryList = document.getElementById("emergency-history");
       const emergencyRetimeButton = document.getElementById("emergency-retime-button");
+      const serviceChip = document.getElementById("service-chip");
+      const serviceStatus = document.getElementById("service-status");
+      const weatherTag = document.getElementById("weather-tag");
+      const visibilityTag = document.getElementById("visibility-tag");
+      const weatherWarningItem = document.getElementById("weather-warning-item");
+      const weatherWarningLamp = document.getElementById("weather-warning-lamp");
+      const weatherWarningState = document.getElementById("weather-warning-state");
       const switchOperationsMetric = document.getElementById("switch-operations-metric");
       const switchOperationsNode = document.getElementById("switch-operations-left");
       const gameOverlay = document.getElementById("game-overlay");
@@ -937,6 +949,7 @@
       let levelTwoUnlocked = false;
       let levelThreeUnlocked = false;
       let levelFourUnlocked = false;
+      let currentWeather = "clear";
       let activeEmergency = null;
       let emergencyTypeDeck = [];
       let emergencyHistory = [];
@@ -962,6 +975,28 @@
       const arrivalStop = 560;
       const gameSecondsPerRealSecond = 60;
       const routeNames = { mainline: "Main line", branch: "Lake branch", freight: "Freight loop" };
+      const weatherProfiles = {
+        clear: {
+          name: "Clear weather", chip: "Day service", visibility: "10 km",
+          movementMultiplier: 1, safeGap: 28, warning: "Normal operations · visibility 10 km"
+        },
+        rain: {
+          name: "Heavy rain", chip: "Rain alert", visibility: "5 km",
+          movementMultiplier: .78, safeGap: 40,
+          warning: "Heavy rain · slower trains · wider spacing"
+        },
+        fog: {
+          name: "Dense fog", chip: "Fog alert", visibility: "1 km",
+          movementMultiplier: .76, safeGap: 52,
+          warning: "Dense fog · low visibility · widest spacing required"
+        },
+        night: {
+          name: "Night-time visibility", chip: "Night alert", visibility: "3 km",
+          movementMultiplier: .82, safeGap: 44,
+          warning: "Night visibility · confirm signals · wider spacing"
+        }
+      };
+      const weatherTypes = ["rain", "fog", "night"];
       const emergencyTypeLabels = { signal: "Signal failure", platform: "Platform blockage", track: "Track closure" };
       const routeShortNames = { mainline: "MAIN", branch: "BRANCH", freight: "FREIGHT" };
       const routeOffsets = { mainline: 0, branch: -20, freight: 20 };
@@ -1066,6 +1101,29 @@
 
       function randomInteger(minimum, maximum) {
         return minimum + Math.floor(Math.random() * (maximum - minimum + 1));
+      }
+
+      function resetWeatherCondition() {
+        currentWeather = currentLevel === 4 ? weatherTypes[randomInteger(0, weatherTypes.length - 1)] : "clear";
+        updateWeatherIndicators();
+      }
+
+      function updateWeatherIndicators() {
+        const profile = weatherProfiles[currentWeather];
+        const active = currentLevel === 4 && currentWeather !== "clear";
+        serviceStatus.textContent = active ? profile.chip : "Day service";
+        serviceChip.classList.toggle("weather-alert", active);
+        serviceChip.setAttribute("aria-label", active ? profile.name + " weather alert" : "Day service");
+        weatherTag.textContent = profile.name;
+        weatherTag.classList.toggle("warning", active);
+        visibilityTag.textContent = "Visibility " + profile.visibility;
+        visibilityTag.classList.toggle("warning", active);
+        weatherWarningLamp.className = "signal-lamp" + (active ? " caution" : "");
+        weatherWarningState.textContent = active ? profile.warning : "Normal · visibility " + profile.visibility;
+        weatherWarningItem.classList.toggle("weather-warning", active);
+        weatherWarningItem.setAttribute("aria-label", active
+          ? "Weather warning signal: " + profile.warning
+          : "Weather conditions clear; visibility " + profile.visibility);
       }
 
       function emergencyAffectsPlatform(platform) {
@@ -1401,6 +1459,7 @@
       }
 
       function collidesAt(train, nextX) {
+        const weatherGap = Math.max(safeGap, weatherProfiles[currentWeather].safeGap);
         return trains.some((other) => {
           if (other.id === train.id || other.platform !== train.platform ||
             other.status === "departed" || other.status === "scheduled") return false;
@@ -1408,7 +1467,7 @@
           const otherLeft = other.x - trainTailOffset(other);
           const otherRight = other.x + trainNoseOffset();
           const ownLeft = nextX - trainTailOffset(train);
-          return ownLeft < otherRight + safeGap && ownRight + safeGap > otherLeft;
+          return ownLeft < otherRight + weatherGap && ownRight + weatherGap > otherLeft;
         });
       }
 
@@ -1589,6 +1648,9 @@
         }
         if (currentLevel === 3 && moving && moving.platform !== train.platform && !movementBlocker) {
           controlMessage.textContent += " Parallel movement on Platform " + train.platform + " is allowed.";
+        }
+        if (currentLevel === 4 && currentWeather !== "clear") {
+          controlMessage.textContent += " " + weatherProfiles[currentWeather].warning + ".";
         }
       }
 
@@ -2191,6 +2253,55 @@
         return baseY + routeOffsets[train.requiredRoute] * progress;
       }
 
+      function drawWeatherEffects(timestamp) {
+        if (currentLevel !== 4 || currentWeather === "clear") return;
+        ctx.save();
+        if (currentWeather === "rain") {
+          ctx.strokeStyle = "rgba(214,231,245,.46)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let index = 0; index < 110; index += 1) {
+            const x = (index * 97 + timestamp * .16) % W;
+            const y = (index * 53 + timestamp * .32) % 596;
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 7, y + 15);
+          }
+          ctx.stroke();
+        } else if (currentWeather === "fog") {
+          const fog = ctx.createLinearGradient(0, 220, 0, 590);
+          fog.addColorStop(0, "rgba(215,228,232,.08)");
+          fog.addColorStop(.48, "rgba(215,228,232,.24)");
+          fog.addColorStop(1, "rgba(215,228,232,.42)");
+          ctx.fillStyle = fog;
+          ctx.fillRect(0, 0, W, 596);
+        } else if (currentWeather === "night") {
+          ctx.fillStyle = "rgba(8,16,39,.58)";
+          ctx.fillRect(0, 0, W, 596);
+          ctx.fillStyle = "rgba(220,231,244,.82)";
+          [[132, 58], [276, 124], [514, 47], [797, 93], [1117, 152]].forEach((star) => {
+            ctx.beginPath();
+            ctx.arc(star[0], star[1], 1.7, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.fillStyle = "#e7e8d8";
+          ctx.beginPath();
+          ctx.arc(1032, 74, 19, 0, Math.PI * 2);
+          ctx.fill();
+          trains.forEach((train) => {
+            if (train.status === "scheduled" || train.status === "departed") return;
+            const y = trackYForTrain(train);
+            const light = ctx.createRadialGradient(train.x + 14, y, 0, train.x + 14, y, 88);
+            light.addColorStop(0, "rgba(255,230,174,.34)");
+            light.addColorStop(1, "rgba(255,230,174,0)");
+            ctx.fillStyle = light;
+            ctx.beginPath();
+            ctx.ellipse(train.x + 35, y, 88, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        ctx.restore();
+      }
+
       function drawScene(timestamp) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = canvas.getBoundingClientRect();
@@ -2289,6 +2400,7 @@
           drawTrain(train, y);
         });
 
+        drawWeatherEffects(timestamp);
         ctx.fillStyle = "rgba(238,232,205,.2)";
         ctx.fillRect(0, 599, W, 21);
         text("CENTRAL STATION", 24, 610, 9, "rgba(255,255,255,.73)", 700);
@@ -2311,7 +2423,8 @@
               const phase = train.status === "holding" ? train.resumeStatus : train.status;
               if (phase !== "approaching" && phase !== "departing") return;
 
-              const distance = delta * speed * (phase === "approaching" ? 68 : 100);
+              const distance = delta * speed * weatherProfiles[currentWeather].movementMultiplier *
+                (phase === "approaching" ? 68 : 100);
               const nextX = phase === "approaching" ? Math.min(arrivalStop, train.x + distance) : train.x + distance;
               if (collidesAt(train, nextX)) {
                 setTrainState(train, "holding", "Held for safe separation", phase);
@@ -2382,6 +2495,7 @@
           : (currentLevel === 3
             ? 10 * 3600 + 55 * 60
             : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60));
+        resetWeatherCondition();
         resetEmergencySystem();
         levelTimeRemaining = levelDuration;
         levelScore = 0;
@@ -2423,6 +2537,7 @@
         levelFourButton.classList.toggle("unlocked", levelFourUnlocked && currentLevel !== 4);
         levelFourButton.textContent = currentLevel === 4 ? "Level 4 · Active" : "Level 4 · Unlocked";
         renderList();
+        updateWeatherIndicators();
         selectTrain(selectedId);
         updateTutorial();
         updateHud();
