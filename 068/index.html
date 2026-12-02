@@ -106,7 +106,7 @@
       gap: 10px;
       margin-bottom: 16px;
     }
-    .mission-hud.level-two { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) auto; }
+    .mission-hud.level-two { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(2, auto); }
     .mission-title, .mission-metric, .level-unlock {
       display: flex;
       min-height: 58px;
@@ -139,6 +139,7 @@
     .mission-metric.resource strong { color: #8ec2ff; }
     .mission-metric.resource.low strong { color: var(--red); }
     .level-unlock { justify-content: center; padding: 0 14px; color: #aebbd0; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .level-three-status[hidden] { display: none; }
     .level-unlock.unlocked { border-color: rgba(114,224,186,.35); background: rgba(114,224,186,.08); color: var(--mint); cursor: pointer; }
     .level-unlock:disabled { cursor: not-allowed; opacity: .7; }
 
@@ -487,7 +488,7 @@
       .side-panel { padding: 14px; }
       .scene-tag:nth-child(3) { display: none; }
       .mission-hud { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(82px, 105px)) auto; gap: 7px; }
-      .mission-hud.level-two { grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(70px, 94px)) auto; }
+      .mission-hud.level-two { grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(70px, 94px)) repeat(2, auto); }
       .guide-steps { grid-template-columns: repeat(3, 1fr); }
       .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
@@ -500,6 +501,7 @@
       .mission-hud.level-two { grid-template-columns: repeat(4, 1fr); }
       .mission-title { grid-column: span 2; }
       .level-unlock { grid-column: span 2; }
+      .level-three-status { grid-column: span 2; }
       .side-panel { display: grid; grid-template-columns: 1fr; }
       .bottom-grid { grid-template-columns: 1fr; }
       .scene-topline { padding: 13px 14px 11px; }
@@ -559,13 +561,14 @@
     <section class="mission-hud" id="mission-hud" aria-label="Level 1 progress">
       <div class="mission-title">
         <span class="level-number" id="level-number">L1</span>
-        <div><strong id="level-title">First shift</strong><span>Beginner training</span></div>
+        <div><strong id="level-title">First shift</strong><span id="level-subtitle">Beginner training</span></div>
       </div>
       <div class="mission-metric timer"><span>Time left</span><strong id="level-timer">03:00</strong></div>
       <div class="mission-metric score"><span>Score</span><strong id="level-score">0</strong></div>
       <div class="mission-metric"><span>Schedules</span><strong id="schedule-counter">0 / 4</strong></div>
       <div class="mission-metric resource" id="switch-operations-metric" hidden><span>Switches left</span><strong id="switch-operations-left">10 / 10</strong></div>
       <button class="level-unlock" id="level-two-button" type="button" disabled>Level 2 · Locked</button>
+      <span class="level-unlock level-three-status" id="level-three-status" role="status" hidden>Level 3 · Locked</span>
     </section>
 
     <section class="main-grid" aria-label="Station control">
@@ -693,7 +696,7 @@
         <li class="guide-step" id="guide-arrival"><span class="step-number">4</span><span><strong>Request its arrival</strong>Wait for the arrival slot; the train stops at its platform.</span></li>
         <li class="guide-step" id="guide-departure"><span class="step-number">5</span><span><strong>Dispatch on a clear route</strong>Wait for the departure time and clear the train ahead first.</span></li>
       </ol>
-      <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: every route, signal, platform, or crossing change uses one of 10 operations. The 3-minute limit is fixed. Wrong route/platform settings, stopping the selected platform signal, or opening the crossing cost 100 points and 10 seconds.</p>
+      <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
     </section>
 
     <section class="bottom-grid" aria-label="Signals and upcoming service">
@@ -765,14 +768,16 @@
         Object.assign({}, initialTrains[0], { arrivalTime: "10:01", departureTime: "10:07", requiredRoute: "branch", detail: "Waiting for Lake branch" }),
         Object.assign({}, initialTrains[1], { arrivalTime: "09:55", departureTime: "10:05", requiredRoute: "branch", detail: "Boarding for Lake branch" }),
         Object.assign({}, initialTrains[2], { arrivalTime: "09:50", departureTime: "10:03", requiredRoute: "freight", detail: "Awaiting Freight loop" }),
-        Object.assign({}, initialTrains[3], { arrivalTime: "09:58", departureTime: "10:09", requiredRoute: "mainline", detail: "On Main line schedule" })
+        Object.assign({}, initialTrains[3], { arrivalTime: "09:58", departureTime: "10:09", requiredRoute: "mainline", detail: "On Main line schedule" }),
+        Object.assign({}, initialTrains[3], { id: "312", name: "Regional 312", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "10:15", departureTime: "10:21", status: "scheduled", color: "#53adbd", x: 180, service: "Intercity regional", detail: "Waiting for Main line", requiredRoute: "mainline", trainCarriages: 2 }),
+        Object.assign({}, initialTrains[3], { id: "732", name: "Commuter 732", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "10:23", departureTime: "10:29", status: "scheduled", color: "#dc7a8a", x: 180, service: "Commuter service", detail: "Waiting for Freight loop", requiredRoute: "freight", trainCarriages: 2 })
       ];
       const trains = initialTrains.map((train) => Object.assign({ completed: false }, train));
       const levelDuration = 180;
       const switchOperationLimit = 10;
       const switchPenaltyPoints = 100;
       const switchPenaltySeconds = 10;
-      const requiredSchedules = trains.length;
+      let requiredSchedules = trains.length;
 
       let currentLevel = 1;
       let selectedId = trains[0].id;
@@ -795,6 +800,7 @@
       let completedSchedules = 0;
       let gameState = "playing";
       let levelTwoUnlocked = false;
+      let levelThreeUnlocked = false;
       let guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
       let lastTime = performance.now();
       let toastTimer;
@@ -866,7 +872,7 @@
 
       function trainAhead(train) {
         return trains.find((other) => other.id !== train.id && other.platform === train.platform &&
-          other.status !== "departed" && other.x > train.x);
+          other.status !== "departed" && other.status !== "scheduled" && other.x > train.x);
       }
 
       function secondsAt(time) {
@@ -875,7 +881,8 @@
       }
 
       function platformIsAvailable(train, platform) {
-        return !trains.some((other) => other.id !== train.id && other.platform === platform && other.status !== "departed");
+        return !trains.some((other) => other.id !== train.id && other.platform === platform &&
+          other.status !== "departed" && other.status !== "scheduled");
       }
 
       function movingTrain() {
@@ -997,7 +1004,8 @@
 
       function collidesAt(train, nextX) {
         return trains.some((other) => {
-          if (other.id === train.id || other.platform !== train.platform || other.status === "departed") return false;
+          if (other.id === train.id || other.platform !== train.platform ||
+            other.status === "departed" || other.status === "scheduled") return false;
           const ownRight = nextX + trainNoseOffset();
           const otherLeft = other.x - trainTailOffset(other);
           const otherRight = other.x + trainNoseOffset();
@@ -1246,11 +1254,28 @@
         gameState = result;
         paused = true;
         const won = result === "won";
+        let scoreBreakdown = "";
+        if (won && currentLevel === 2) {
+          const baseScore = completedSchedules * 250;
+          const penaltyScore = levelScore - baseScore;
+          const timeBonus = Math.floor(levelTimeRemaining) * 10;
+          const switchBonus = switchOperationsRemaining * 50;
+          const completionBonus = timeBonus + switchBonus;
+          levelScore += completionBonus;
+          levelThreeUnlocked = true;
+          const levelThreeStatus = document.getElementById("level-three-status");
+          levelThreeStatus.textContent = "Level 3 · Unlocked";
+          levelThreeStatus.hidden = false;
+          scoreBreakdown = " Base score: " + baseScore + " · Time bonus: +" + timeBonus +
+            " · Unused switches: +" + switchBonus +
+            (penaltyScore < 0 ? " · Penalties: " + penaltyScore : "") + ". Level 3 unlocked!";
+          updateHud();
+        }
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
         document.getElementById("result-title").textContent = won ? "Level " + currentLevel + " complete!" : "Time is up";
         document.getElementById("result-message").textContent = won
-          ? "All scheduled trains reached their destinations safely."
+          ? "All " + requiredSchedules + " scheduled trains reached their destinations safely." + scoreBreakdown
           : ((reason ? reason + " " : "") + "You scheduled " + completedSchedules + " of " + requiredSchedules + " trains. Try again and watch the clock.");
         document.getElementById("result-score").textContent = "Final score: " + levelScore;
         document.getElementById("continue-level").hidden = !won;
@@ -1766,6 +1791,7 @@
       function resetLevel() {
         const source = currentLevel === 2 ? levelTwoTrains : initialTrains;
         trains.splice(0, trains.length, ...source.map((train) => Object.assign({ completed: false }, train)));
+        requiredSchedules = source.length;
         selectedId = trains[0].id;
         selectedRoute = "mainline";
         signalSwitches[1] = false;
@@ -1798,6 +1824,12 @@
         speedButton.setAttribute("aria-label", "Set simulation speed to two times");
         document.getElementById("level-number").textContent = "L" + currentLevel;
         document.getElementById("level-title").textContent = currentLevel === 2 ? "Switchyard" : "First shift";
+        document.getElementById("level-subtitle").textContent = currentLevel === 2
+          ? "Advanced timetable · 6 services"
+          : "Beginner training";
+        const levelThreeStatus = document.getElementById("level-three-status");
+        levelThreeStatus.textContent = "Level 3 · " + (levelThreeUnlocked ? "Unlocked" : "Locked");
+        levelThreeStatus.hidden = !levelThreeUnlocked;
         const levelButton = document.getElementById("level-two-button");
         levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
         levelButton.classList.toggle("unlocked", levelTwoUnlocked);
