@@ -107,6 +107,7 @@
       margin-bottom: 16px;
     }
     .mission-hud.level-two { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(2, auto); }
+    .mission-hud.level-three { grid-template-columns: minmax(145px, 1fr) repeat(3, minmax(82px, 116px)) repeat(2, auto); }
     .mission-title, .mission-metric, .level-unlock {
       display: flex;
       min-height: 58px;
@@ -139,7 +140,7 @@
     .mission-metric.resource strong { color: #8ec2ff; }
     .mission-metric.resource.low strong { color: var(--red); }
     .level-unlock { justify-content: center; padding: 0 14px; color: #aebbd0; font-size: 10px; font-weight: 700; white-space: nowrap; }
-    .level-three-status[hidden] { display: none; }
+    .level-unlock[hidden] { display: none; }
     .level-unlock.unlocked { border-color: rgba(114,224,186,.35); background: rgba(114,224,186,.08); color: var(--mint); cursor: pointer; }
     .level-unlock:disabled { cursor: not-allowed; opacity: .7; }
 
@@ -247,6 +248,27 @@
     .status-departing { background: rgba(114,224,186,.12); color: var(--mint); }
     .status-holding { background: rgba(255,201,109,.13); color: var(--amber); }
     .status-departed { background: rgba(189,209,236,.1); color: #aebdd2; }
+
+    .upcoming-queue {
+      margin-top: 12px;
+      padding: 11px;
+      border: 1px solid rgba(114,224,186,.18);
+      border-radius: 11px;
+      background: rgba(114,224,186,.035);
+    }
+    .queue-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .queue-heading strong { font-size: 11px; }
+    .queue-heading span { color: var(--muted); font-size: 9px; }
+    .queue-list { display: grid; max-height: 220px; gap: 4px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+    .queue-item { display: grid; width: 100%; grid-template-columns: 39px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 6px 5px; border: 0; border-radius: 7px; background: rgba(255,255,255,.025); color: inherit; text-align: left; cursor: pointer; }
+    .queue-item:hover, .queue-item[aria-pressed="true"] { background: rgba(114,224,186,.09); }
+    .queue-time { color: var(--amber); font-size: 10px; font-variant-numeric: tabular-nums; font-weight: 750; }
+    .queue-service { min-width: 0; }
+    .queue-service strong, .queue-service span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .queue-service strong { font-size: 9px; }
+    .queue-service span { margin-top: 2px; color: var(--muted); font-size: 8px; }
+    .queue-action { padding: 3px 5px; border-radius: 5px; background: rgba(121,186,255,.1); color: var(--blue); font-size: 8px; font-weight: 800; }
+    .queue-empty { margin: 3px 0 0; color: var(--muted); font-size: 9px; }
 
     .selected-card {
       margin-top: 14px;
@@ -489,6 +511,7 @@
       .scene-tag:nth-child(3) { display: none; }
       .mission-hud { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(82px, 105px)) auto; gap: 7px; }
       .mission-hud.level-two { grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(70px, 94px)) repeat(2, auto); }
+      .mission-hud.level-three { grid-template-columns: minmax(130px, 1fr) repeat(3, minmax(70px, 94px)) repeat(2, auto); }
       .guide-steps { grid-template-columns: repeat(3, 1fr); }
       .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
@@ -499,9 +522,9 @@
       .main-grid { grid-template-columns: 1fr; }
       .mission-hud { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-two { grid-template-columns: repeat(4, 1fr); }
+      .mission-hud.level-three { grid-template-columns: repeat(4, 1fr); }
       .mission-title { grid-column: span 2; }
       .level-unlock { grid-column: span 2; }
-      .level-three-status { grid-column: span 2; }
       .side-panel { display: grid; grid-template-columns: 1fr; }
       .bottom-grid { grid-template-columns: 1fr; }
       .scene-topline { padding: 13px 14px 11px; }
@@ -568,7 +591,7 @@
       <div class="mission-metric"><span>Schedules</span><strong id="schedule-counter">0 / 4</strong></div>
       <div class="mission-metric resource" id="switch-operations-metric" hidden><span>Switches left</span><strong id="switch-operations-left">10 / 10</strong></div>
       <button class="level-unlock" id="level-two-button" type="button" disabled>Level 2 · Locked</button>
-      <span class="level-unlock level-three-status" id="level-three-status" role="status" hidden>Level 3 · Locked</span>
+      <button class="level-unlock" id="level-three-button" type="button" hidden>Level 3 · Locked</button>
     </section>
 
     <section class="main-grid" aria-label="Station control">
@@ -610,6 +633,11 @@
         </div>
         <div class="schedule-meta"><span>Tuesday, 14 May</span><span class="clock" id="clock">09:42:00</span></div>
         <div class="train-list" id="train-list" aria-label="Scheduled trains"></div>
+        <section class="upcoming-queue" id="upcoming-queue" aria-label="Upcoming train queue" hidden>
+          <div class="queue-heading"><strong>Upcoming queue</strong><span>Time ordered</span></div>
+          <ol class="queue-list" id="queue-list" aria-live="polite"></ol>
+          <p class="queue-empty" id="queue-empty" hidden>All trains have left the station.</p>
+        </section>
         <section class="selected-card" aria-live="polite">
           <div class="selected-top">
             <strong id="detail-title">Select a train</strong>
@@ -656,7 +684,7 @@
               <button class="safety-switch signal-switch" type="button" data-signal-platform="2" aria-pressed="false" aria-label="Set Platform 2 signal to clear"><span>Signal P2</span><strong class="switch-value">STOP</strong></button>
             </div>
           </div>
-          <div class="switch-group">
+          <div class="switch-group" id="platform-route-switch-group">
             <span class="detail-label">Platform route</span>
             <div class="switch-pair" role="group" aria-label="Platform route switch">
               <button class="safety-switch platform-route-switch" type="button" data-platform-route="1" aria-pressed="false">Platform 1</button>
@@ -697,6 +725,7 @@
         <li class="guide-step" id="guide-departure"><span class="step-number">5</span><span><strong>Dispatch on a clear route</strong>Wait for the departure time and clear the train ahead first.</span></li>
       </ol>
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
+      <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: schedule all 8 services from the live queue. Set both platform signals and close the crossing; trains can move in parallel on separate platforms, while collisions and same-platform conflicts remain blocked.</p>
     </section>
 
     <section class="bottom-grid" aria-label="Signals and upcoming service">
@@ -772,6 +801,16 @@
         Object.assign({}, initialTrains[3], { id: "312", name: "Regional 312", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "10:15", departureTime: "10:21", status: "scheduled", color: "#53adbd", x: 180, service: "Intercity regional", detail: "Waiting for Main line", requiredRoute: "mainline", trainCarriages: 2 }),
         Object.assign({}, initialTrains[3], { id: "732", name: "Commuter 732", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "10:23", departureTime: "10:29", status: "scheduled", color: "#dc7a8a", x: 180, service: "Commuter service", detail: "Waiting for Freight loop", requiredRoute: "freight", trainCarriages: 2 })
       ];
+      const levelThreeTrains = [
+        { id: "619", name: "Freight 619", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "10:58", departureTime: "11:05", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for departure", trainCarriages: 4 },
+        { id: "228", name: "Local 228", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "11:00", departureTime: "11:06", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "412", name: "Express 412", route: "Westmere → Central", destination: "Westmere", platform: 1, arrivalTime: "11:02", departureTime: "11:11", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 1", trainCarriages: 3 },
+        { id: "305", name: "Express 305", route: "Eastgate → Central", destination: "Eastgate", platform: 2, arrivalTime: "11:03", departureTime: "11:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 2", trainCarriages: 3 },
+        { id: "741", name: "Regional 741", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "11:14", departureTime: "11:19", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "536", name: "Commuter 536", route: "Rivermouth → Central", destination: "Rivermouth", platform: 1, arrivalTime: "11:15", departureTime: "11:20", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "883", name: "Rapid 883", route: "Central → Harbor", destination: "Harbor", platform: 1, arrivalTime: "11:23", departureTime: "11:29", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting in the queue", trainCarriages: 3 },
+        { id: "194", name: "Local 194", route: "Central → Hillcrest", destination: "Hillcrest", platform: 2, arrivalTime: "11:24", departureTime: "11:30", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting in the queue", trainCarriages: 2 }
+      ];
       const trains = initialTrains.map((train) => Object.assign({ completed: false }, train));
       const levelDuration = 180;
       const switchOperationLimit = 10;
@@ -801,10 +840,14 @@
       let gameState = "playing";
       let levelTwoUnlocked = false;
       let levelThreeUnlocked = false;
+      let lastQueueSignature = "";
       let guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
       let lastTime = performance.now();
       let toastTimer;
       const trainHitboxes = [];
+      const queuePanel = document.getElementById("upcoming-queue");
+      const queueList = document.getElementById("queue-list");
+      const queueEmpty = document.getElementById("queue-empty");
       const statusText = { scheduled: "SCHEDULED", approaching: "APPROACHING", platform: "AT PLATFORM", ready: "ON TIME", departing: "DEPARTING", holding: "HELD", departed: "DEPARTED" };
       const statusClass = { scheduled: "status-scheduled", approaching: "status-approaching", platform: "status-platform", ready: "status-ready", departing: "status-departing", holding: "status-holding", departed: "status-departed" };
       const safeGap = 28;
@@ -859,6 +902,9 @@
         requiredRoute.hidden = currentLevel !== 2;
         if (currentLevel === 2) document.getElementById("detail-required-route").textContent = routeNames[train.requiredRoute];
         renderList();
+        queueList.querySelectorAll(".queue-item").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.trainId === id));
+        });
         updateControls();
       }
 
@@ -889,6 +935,17 @@
         return trains.find((train) => train.status === "approaching" || train.status === "departing" || train.status === "holding");
       }
 
+      function movementBlockingTrain(train) {
+        return trains.find((other) => other.id !== train.id &&
+          (other.status === "approaching" || other.status === "departing" || other.status === "holding") &&
+          (currentLevel !== 3 || other.platform === train.platform));
+      }
+
+      function movementOnPlatform(platform) {
+        return trains.some((train) => train.platform === platform &&
+          (train.status === "approaching" || train.status === "departing" || train.status === "holding"));
+      }
+
       function routeMatches(train) {
         return currentLevel !== 2 || train.requiredRoute === selectedRoute;
       }
@@ -902,7 +959,7 @@
       }
 
       function environmentalSwitchIssue(train) {
-        if (platformRoute !== train.platform) return "Set the platform route to Platform " + train.platform + ".";
+        if (currentLevel !== 3 && platformRoute !== train.platform) return "Set the platform route to Platform " + train.platform + ".";
         if (!signalSwitches[train.platform]) return "Set the Platform " + train.platform + " signal to CLEAR.";
         if (!crossingClosed) return "Close the railway crossing before moving a train.";
         if (!isSignalSectionClear(train.platform)) return "Platform " + train.platform + " signal is occupied. Wait for the route to clear.";
@@ -969,7 +1026,7 @@
       }
 
       function toggleSignal(platform) {
-        if (gameState !== "playing" || movingTrain() || (platform !== 1 && platform !== 2)) return;
+        if (gameState !== "playing" || (currentLevel === 3 ? movementOnPlatform(platform) : movingTrain()) || (platform !== 1 && platform !== 2)) return;
         const train = trains.find((item) => item.id === selectedId);
         const nextState = !signalSwitches[platform];
         const incorrect = Boolean(train && train.status !== "departed" && train.platform === platform && !nextState);
@@ -993,7 +1050,7 @@
 
       function canRequestArrival(train) {
         return gameState === "playing" && !paused && train.status === "scheduled" && elapsed >= secondsAt(train.arrivalTime) &&
-          platformIsAvailable(train, train.platform) && !movementSwitchIssue(train) && !movingTrain();
+          platformIsAvailable(train, train.platform) && !movementSwitchIssue(train) && !movementBlockingTrain(train);
       }
 
       function crossingAngleAt(now) {
@@ -1016,7 +1073,7 @@
 
       function canDispatch(train) {
         return gameState === "playing" && !paused && (train.status === "platform" || train.status === "ready") &&
-          elapsed >= secondsAt(train.departureTime) && !trainAhead(train) && !movementSwitchIssue(train) && !movingTrain();
+          elapsed >= secondsAt(train.departureTime) && !trainAhead(train) && !movementSwitchIssue(train) && !movementBlockingTrain(train);
       }
 
       function updateControls() {
@@ -1024,13 +1081,15 @@
         if (!train) return;
         const active = gameState === "playing";
         const moving = movingTrain();
+        const movementBlocker = movementBlockingTrain(train);
         const budgetEmpty = currentLevel === 2 && switchOperationsRemaining <= 0;
         const switchesLocked = !active || Boolean(moving) || budgetEmpty;
         pauseButton.disabled = !active;
         signalSwitchButtons.forEach((button) => {
           const platform = Number(button.dataset.signalPlatform);
           const clear = signalSwitches[platform];
-          button.disabled = switchesLocked;
+          button.disabled = !active || budgetEmpty ||
+            (currentLevel === 3 ? movementOnPlatform(platform) : Boolean(moving));
           button.setAttribute("aria-pressed", String(clear));
           button.setAttribute("aria-label", "Set Platform " + platform + " signal to " + (clear ? "stop" : "clear"));
           button.querySelector(".switch-value").textContent = clear ? "CLEAR" : "STOP";
@@ -1046,15 +1105,18 @@
         document.getElementById("crossing-state").textContent = crossingClosed ? "Gates closed" : "Gates open";
         crossingSwitchButton.querySelector(".switch-value").textContent = crossingClosed ? "CLOSED" : "OPEN";
         document.getElementById("switch-lock-status").textContent = moving
-          ? "Locked while " + moving.name + " moves"
+          ? (currentLevel === 3 ? "Parallel platform movement" : "Locked while " + moving.name + " moves")
           : (budgetEmpty ? "Operation limit reached" : (active ? "Set before movement" : "Level complete"));
         const switchIssue = environmentalSwitchIssue(train);
         document.getElementById("switch-hint").textContent = moving
-          ? moving.name + " is moving; safety switches are locked."
+          ? (currentLevel === 3
+            ? moving.name + " is moving on Platform " + moving.platform + "; separate platforms can operate in parallel."
+            : moving.name + " is moving; safety switches are locked.")
           : (budgetEmpty
             ? "No switch operations remain. Complete schedules with the current settings or replay Level 2."
             : (switchIssue || "Safety switches aligned for Platform " + train.platform + "."));
         if (!switchIssue) markGuideStep("safety");
+        document.getElementById("platform-route-switch-group").hidden = currentLevel === 3;
 
         arrivalButton.disabled = !canRequestArrival(train);
         dispatchButton.disabled = !canDispatch(train);
@@ -1097,8 +1159,8 @@
             controlMessage.textContent = "Platform " + train.platform + " is occupied. Select a clear platform before arrival.";
           } else if (movementSwitchIssue(train)) {
             controlMessage.textContent = movementSwitchIssue(train);
-          } else if (moving) {
-            controlMessage.textContent = moving.name + " is moving. Wait until it clears before another movement.";
+          } else if (movementBlocker) {
+            controlMessage.textContent = movementBlocker.name + " is moving on Platform " + train.platform + ". Wait until it clears before another movement.";
           } else if (elapsed < secondsAt(train.arrivalTime)) {
             controlMessage.textContent = "Arrival scheduled for " + train.arrivalTime + "; wait for its time slot.";
           } else {
@@ -1128,10 +1190,10 @@
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Set switches";
           controlMessage.textContent = movementSwitchIssue(train);
-        } else if (moving) {
+        } else if (movementBlocker) {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Movement active";
-          controlMessage.textContent = moving.name + " is moving. Wait until it clears before another movement.";
+          controlMessage.textContent = movementBlocker.name + " is moving on Platform " + train.platform + ". Wait until it clears before another movement.";
         } else if (elapsed < secondsAt(train.departureTime)) {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Wait " + train.departureTime;
@@ -1144,6 +1206,9 @@
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Dispatch train";
           controlMessage.textContent = train.detail + " · Departure slot and signal are clear.";
+        }
+        if (currentLevel === 3 && moving && moving.platform !== train.platform && !movementBlocker) {
+          controlMessage.textContent += " Parallel movement on Platform " + train.platform + " is allowed.";
         }
       }
 
@@ -1165,14 +1230,63 @@
       }
 
       function updateNextMovement() {
-        const upcoming = trains
+        const upcomingEvents = trains
           .filter((train) => train.status !== "departed")
           .map((train) => {
             const arriving = train.status === "scheduled" || train.status === "approaching" ||
               (train.status === "holding" && train.resumeStatus === "approaching");
-            return { train: train, arriving: arriving, time: secondsAt(arriving ? train.arrivalTime : train.departureTime) };
+            const timeLabel = arriving ? train.arrivalTime : train.departureTime;
+            return { train: train, arriving: arriving, timeLabel: timeLabel, time: secondsAt(timeLabel) };
           })
-          .sort((a, b) => a.time - b.time)[0];
+          .sort((a, b) => a.time - b.time || a.train.id.localeCompare(b.train.id));
+        queuePanel.hidden = currentLevel !== 3;
+        if (currentLevel === 3) {
+          const signature = upcomingEvents.map((event) =>
+            [event.train.id, event.timeLabel, event.arriving, event.train.status, event.train.platform].join(":")
+          ).join("|");
+          if (signature !== lastQueueSignature) {
+            lastQueueSignature = signature;
+            queueList.innerHTML = "";
+            upcomingEvents.forEach((event) => {
+              const item = document.createElement("li");
+              const button = document.createElement("button");
+              const time = document.createElement("span");
+              const service = document.createElement("span");
+              const title = document.createElement("strong");
+              const details = document.createElement("span");
+              const action = document.createElement("span");
+              const status = event.train.status === "approaching" || event.train.status === "departing" || event.train.status === "holding"
+                ? "In motion"
+                : (event.arriving ? "Arrival" : "Departure");
+              item.className = "queue-row";
+              button.type = "button";
+              button.className = "queue-item";
+              button.dataset.trainId = event.train.id;
+              button.setAttribute("aria-pressed", String(event.train.id === selectedId));
+              button.setAttribute("aria-label", event.timeLabel + " " + event.train.name + " " + status +
+                " at Platform " + event.train.platform + " to " + event.train.destination);
+              button.addEventListener("click", () => {
+                markGuideStep("select");
+                selectTrain(event.train.id);
+              });
+              time.className = "queue-time";
+              time.textContent = event.timeLabel;
+              service.className = "queue-service";
+              title.textContent = event.train.name;
+              details.textContent = event.train.destination + " · Platform " + event.train.platform + " · " + status;
+              service.append(title, details);
+              action.className = "queue-action";
+              action.textContent = event.arriving ? "ARR" : "DEP";
+              button.append(time, service, action);
+              item.appendChild(button);
+              queueList.appendChild(item);
+            });
+            queueEmpty.hidden = upcomingEvents.length > 0;
+          }
+        } else {
+          lastQueueSignature = "";
+        }
+        const upcoming = upcomingEvents[0];
         if (!upcoming) {
           document.getElementById("next-event-time").textContent = "—";
           document.getElementById("next-event-title").textContent = "All scheduled movements complete";
@@ -1203,17 +1317,22 @@
         switchOperationsMetric.hidden = currentLevel !== 2;
         switchOperationsMetric.classList.toggle("low", currentLevel === 2 && switchOperationsRemaining <= 2);
         document.getElementById("mission-hud").classList.toggle("level-two", currentLevel === 2);
-        document.getElementById("mission-hud").setAttribute("aria-label", currentLevel === 2 ? "Level 2 resources and progress" : "Level 1 progress");
+        document.getElementById("mission-hud").classList.toggle("level-three", currentLevel === 3);
+        document.getElementById("mission-hud").setAttribute("aria-label",
+          currentLevel === 2 ? "Level 2 resources and progress" : (currentLevel === 3 ? "Level 3 queue and progress" : "Level 1 progress"));
       }
 
       function updateTutorial() {
+        const levelThree = currentLevel === 3;
         const steps = currentLevel === 2
           ? ["select", "platform", "safety", "route", "arrival", "departure"]
           : ["select", "platform", "safety", "arrival", "departure"];
         const copy = {
-          select: "Start by selecting a train in the schedule.",
+          select: levelThree ? "Check the upcoming queue, then select a train." : "Start by selecting a train in the schedule.",
           platform: "For an arrival, assign a platform that is not occupied.",
-          safety: "Clear its signal, align the platform route, and close the crossing.",
+          safety: levelThree
+            ? "Clear each platform signal and close the crossing. Separate platforms can move in parallel."
+            : "Clear its signal, align the platform route, and close the crossing.",
           route: "Align the switch with the selected train's required route.",
           arrival: "Request an arrival only when its scheduled time and platform are clear.",
           departure: "Wait for the departure slot and make sure no train is ahead.",
@@ -1222,11 +1341,12 @@
         const routeStep = document.getElementById("guide-route");
         const guideSteps = document.getElementById("guide-steps");
         document.getElementById("level-two-rules").hidden = currentLevel !== 2;
+        document.getElementById("level-three-rules").hidden = !levelThree;
         routeStep.hidden = currentLevel !== 2;
         guideSteps.classList.toggle("level-two", currentLevel === 2);
-        document.getElementById("guide-heading").textContent = currentLevel === 2
-          ? "Level 2 guide · Route the switchyard"
-          : "Level 1 guide · Safe train movements";
+        document.getElementById("guide-heading").textContent = levelThree
+          ? "Level 3 guide · Queue and parallel movements"
+          : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements");
         const stepNumbers = currentLevel === 2
           ? { select: 1, platform: 2, safety: 3, route: 4, arrival: 5, departure: 6 }
           : { select: 1, platform: 2, safety: 3, arrival: 4, departure: 5 };
@@ -1263,9 +1383,11 @@
           const completionBonus = timeBonus + switchBonus;
           levelScore += completionBonus;
           levelThreeUnlocked = true;
-          const levelThreeStatus = document.getElementById("level-three-status");
-          levelThreeStatus.textContent = "Level 3 · Unlocked";
-          levelThreeStatus.hidden = false;
+          const levelThreeButton = document.getElementById("level-three-button");
+          levelThreeButton.disabled = false;
+          levelThreeButton.hidden = false;
+          levelThreeButton.classList.add("unlocked");
+          levelThreeButton.textContent = "Level 3 · Unlocked";
           scoreBreakdown = " Base score: " + baseScore + " · Time bonus: +" + timeBonus +
             " · Unused switches: +" + switchBonus +
             (penaltyScore < 0 ? " · Penalties: " + penaltyScore : "") + ". Level 3 unlocked!";
@@ -1281,7 +1403,9 @@
         document.getElementById("continue-level").hidden = !won;
         document.getElementById("retry-level").textContent = "Replay Level " + currentLevel;
         if (won) {
-          document.getElementById("continue-level").textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
+          document.getElementById("continue-level").textContent = currentLevel === 1
+            ? "Start Level 2"
+            : (currentLevel === 2 ? "Start Level 3" : "Replay Level 3");
           if (currentLevel === 1) {
             levelTwoUnlocked = true;
             const levelButton = document.getElementById("level-two-button");
@@ -1704,7 +1828,8 @@
         drawLamp(465, 466);
         drawLamp(701, 466);
         roundedRect(166, 461, 129, 18, 5, "rgba(31,57,59,.9)", "rgba(255,255,255,.14)");
-        text("PLATFORM SWITCH · " + (platformRoute ? "P" + platformRoute : "—"), 230, 470, 8, platformRoute ? "#72e0ba" : "#ffc96d", 750, "center");
+        text(currentLevel === 3 ? "DUAL PLATFORM OPS" : "PLATFORM SWITCH · " + (platformRoute ? "P" + platformRoute : "—"),
+          230, 470, 8, currentLevel === 3 || platformRoute ? "#72e0ba" : "#ffc96d", 750, "center");
         drawSignal(1120, 583, isSignalClear(2));
 
         roundedRect(87, 377, 89, 25, 5, "#f3edda");
@@ -1789,9 +1914,10 @@
       }
 
       function resetLevel() {
-        const source = currentLevel === 2 ? levelTwoTrains : initialTrains;
+        const source = currentLevel === 3 ? levelThreeTrains : (currentLevel === 2 ? levelTwoTrains : initialTrains);
         trains.splice(0, trains.length, ...source.map((train) => Object.assign({ completed: false }, train)));
         requiredSchedules = source.length;
+        lastQueueSignature = "";
         selectedId = trains[0].id;
         selectedRoute = "mainline";
         signalSwitches[1] = false;
@@ -1806,7 +1932,9 @@
         switchAnimationStart = performance.now();
         paused = false;
         fast = false;
-        elapsed = currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60;
+        elapsed = currentLevel === 3
+          ? 10 * 3600 + 55 * 60
+          : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60);
         levelTimeRemaining = levelDuration;
         levelScore = 0;
         switchOperationsRemaining = switchOperationLimit;
@@ -1823,17 +1951,21 @@
         speedButton.setAttribute("aria-pressed", "false");
         speedButton.setAttribute("aria-label", "Set simulation speed to two times");
         document.getElementById("level-number").textContent = "L" + currentLevel;
-        document.getElementById("level-title").textContent = currentLevel === 2 ? "Switchyard" : "First shift";
-        document.getElementById("level-subtitle").textContent = currentLevel === 2
-          ? "Advanced timetable · 6 services"
-          : "Beginner training";
-        const levelThreeStatus = document.getElementById("level-three-status");
-        levelThreeStatus.textContent = "Level 3 · " + (levelThreeUnlocked ? "Unlocked" : "Locked");
-        levelThreeStatus.hidden = !levelThreeUnlocked;
+        document.getElementById("level-title").textContent = currentLevel === 3
+          ? "Rush hour"
+          : (currentLevel === 2 ? "Switchyard" : "First shift");
+        document.getElementById("level-subtitle").textContent = currentLevel === 3
+          ? "Concurrent arrivals · 8 services"
+          : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training");
         const levelButton = document.getElementById("level-two-button");
         levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
         levelButton.classList.toggle("unlocked", levelTwoUnlocked);
         levelButton.textContent = currentLevel === 2 ? "Level 2 · Active" : (levelTwoUnlocked ? "Level 2 · Unlocked" : "Level 2 · Locked");
+        const levelThreeButton = document.getElementById("level-three-button");
+        levelThreeButton.hidden = !levelThreeUnlocked;
+        levelThreeButton.disabled = currentLevel === 3 || !levelThreeUnlocked;
+        levelThreeButton.classList.toggle("unlocked", levelThreeUnlocked && currentLevel !== 3);
+        levelThreeButton.textContent = currentLevel === 3 ? "Level 3 · Active" : "Level 3 · Unlocked";
         renderList();
         selectTrain(selectedId);
         updateTutorial();
@@ -1843,6 +1975,12 @@
       function startLevelTwo() {
         if (!levelTwoUnlocked) return;
         currentLevel = 2;
+        resetLevel();
+      }
+
+      function startLevelThree() {
+        if (!levelThreeUnlocked) return;
+        currentLevel = 3;
         resetLevel();
       }
 
@@ -1939,10 +2077,14 @@
       document.getElementById("continue-level").addEventListener("click", () => {
         if (!levelTwoUnlocked) return;
         if (currentLevel === 1) startLevelTwo();
+        else if (currentLevel === 2) startLevelThree();
         else resetLevel();
       });
       document.getElementById("level-two-button").addEventListener("click", () => {
-        if (levelTwoUnlocked && currentLevel === 1) startLevelTwo();
+        if (levelTwoUnlocked && currentLevel !== 2) startLevelTwo();
+      });
+      document.getElementById("level-three-button").addEventListener("click", () => {
+        if (levelThreeUnlocked && currentLevel !== 3) startLevelThree();
       });
 
       renderList();
