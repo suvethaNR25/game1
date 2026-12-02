@@ -199,6 +199,8 @@
     .status-approaching { background: rgba(255,201,109,.13); color: var(--amber); }
     .status-platform { background: rgba(114,224,186,.12); color: var(--mint); }
     .status-ready { background: rgba(121,186,255,.12); color: var(--blue); }
+    .status-departing { background: rgba(114,224,186,.12); color: var(--mint); }
+    .status-holding { background: rgba(255,201,109,.13); color: var(--amber); }
     .status-departed { background: rgba(189,209,236,.1); color: #aebdd2; }
 
     .selected-card {
@@ -398,8 +400,8 @@
         <div class="bottom-heading"><h2>Signal status</h2><span class="subtle-label">All sections monitored</span></div>
         <div class="signal-list">
           <div class="signal-item"><i class="signal-lamp"></i><div><div class="signal-name">West approach</div><div class="signal-state">Clear to platform 1</div></div></div>
-          <div class="signal-item"><i class="signal-lamp caution"></i><div><div class="signal-name">Platform 1</div><div class="signal-state">Route setting</div></div></div>
-          <div class="signal-item"><i class="signal-lamp"></i><div><div class="signal-name">East departure</div><div class="signal-state">Clear for departure</div></div></div>
+          <div class="signal-item"><i class="signal-lamp caution" id="platform-one-lamp"></i><div><div class="signal-name">Platform 1 signal</div><div class="signal-state" id="platform-one-signal">Route occupied</div></div></div>
+          <div class="signal-item"><i class="signal-lamp caution" id="platform-two-lamp"></i><div><div class="signal-name">Platform 2 signal</div><div class="signal-state" id="platform-two-signal">Route occupied</div></div></div>
         </div>
       </section>
       <section class="bottom-card">
@@ -430,9 +432,9 @@
       const H = 620;
       const trains = [
         { id: "204", name: "Express 204", route: "Westfield → Central", destination: "Westfield", platform: 1, time: "09:44", status: "approaching", color: "#5e9ae1", x: 395, direction: 1, service: "Intercity express", detail: "Due in 2 min", trainCarriages: 3 },
-        { id: "118", name: "Local 118", route: "Central → Lakeside", destination: "Lakeside", platform: 2, time: "09:47", status: "platform", color: "#63c4aa", x: 730, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "118", name: "Local 118", route: "Central → Lakeside", destination: "Lakeside", platform: 2, time: "09:47", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
         { id: "531", name: "Freight 531", route: "North Yard → South Port", destination: "South Port", platform: 1, time: "09:51", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Awaiting route", trainCarriages: 4 },
-        { id: "206", name: "Express 206", route: "Central → Eastgate", destination: "Eastgate", platform: 2, time: "09:55", status: "ready", color: "#a481d6", x: 885, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
+        { id: "206", name: "Express 206", route: "Central → Eastgate", destination: "Eastgate", platform: 2, time: "09:55", status: "ready", color: "#a481d6", x: 930, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
       ];
 
       let selectedId = trains[0].id;
@@ -442,8 +444,10 @@
       let lastTime = performance.now();
       let toastTimer;
       const trainHitboxes = [];
-      const statusText = { approaching: "APPROACHING", platform: "AT PLATFORM", ready: "ON TIME", departed: "DEPARTED" };
-      const statusClass = { approaching: "status-approaching", platform: "status-platform", ready: "status-ready", departed: "status-departed" };
+      const statusText = { approaching: "APPROACHING", platform: "AT PLATFORM", ready: "ON TIME", departing: "DEPARTING", holding: "HELD", departed: "DEPARTED" };
+      const statusClass = { approaching: "status-approaching", platform: "status-platform", ready: "status-ready", departing: "status-departing", holding: "status-holding", departed: "status-departed" };
+      const safeGap = 28;
+      const arrivalStop = 560;
 
       function trainIcon() {
         return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 7h8v4H8zM8 14h.01M16 14h.01M8 20l2-2.5m4 0 2 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -477,10 +481,88 @@
         document.getElementById("detail-platform").textContent = "Platform " + train.platform;
         document.getElementById("detail-destination").textContent = train.destination;
         document.getElementById("detail-service").textContent = train.service;
-        controlMessage.textContent = train.status === "departed" ? "This service has left the station." : train.detail + " · Select dispatch when ready.";
-        dispatchButton.disabled = train.status === "departed";
-        dispatchButton.textContent = train.status === "departed" ? "Departed" : "Dispatch train";
         renderList();
+        updateControls();
+      }
+
+      function trainTailOffset(train) {
+        return (train.trainCarriages - 1) * 51 + 48;
+      }
+
+      function trainNoseOffset() {
+        return 16;
+      }
+
+      function trainAhead(train) {
+        return trains.find((other) => other.id !== train.id && other.platform === train.platform &&
+          other.status !== "departed" && other.x > train.x);
+      }
+
+      function isSignalClear(platform) {
+        return !trains.some((train) => train.platform === platform && train.status !== "departed" && train.x >= 870);
+      }
+
+      function collidesAt(train, nextX) {
+        return trains.some((other) => {
+          if (other.id === train.id || other.platform !== train.platform || other.status === "departed") return false;
+          const ownRight = nextX + trainNoseOffset();
+          const otherLeft = other.x - trainTailOffset(other);
+          const otherRight = other.x + trainNoseOffset();
+          const ownLeft = nextX - trainTailOffset(train);
+          return ownLeft < otherRight + safeGap && ownRight + safeGap > otherLeft;
+        });
+      }
+
+      function canDispatch(train) {
+        return !paused && (train.status === "platform" || train.status === "ready") && !trainAhead(train);
+      }
+
+      function updateControls() {
+        const train = trains.find((item) => item.id === selectedId);
+        if (!train) return;
+        dispatchButton.disabled = !canDispatch(train);
+        if (train.status === "approaching") {
+          dispatchButton.textContent = "Arriving…";
+          controlMessage.textContent = "Approaching Platform " + train.platform + "; dispatch is available after it stops.";
+        } else if (train.status === "holding") {
+          dispatchButton.textContent = "Holding";
+          controlMessage.textContent = "Held for safe separation; movement resumes when the track clears.";
+        } else if (train.status === "departing") {
+          dispatchButton.textContent = "Departing…";
+          controlMessage.textContent = "Signal clear. " + train.name + " is moving toward the east departure.";
+        } else if (train.status === "departed") {
+          dispatchButton.textContent = "Departed";
+          controlMessage.textContent = "This service has left the station.";
+        } else if (paused) {
+          dispatchButton.textContent = "Dispatch train";
+          controlMessage.textContent = "Simulation paused. Resume before dispatching a service.";
+        } else if (trainAhead(train)) {
+          dispatchButton.textContent = "Route occupied";
+          controlMessage.textContent = "Signal red: " + trainAhead(train).name + " is ahead on Platform " + train.platform + ".";
+        } else {
+          dispatchButton.textContent = "Dispatch train";
+          controlMessage.textContent = train.detail + " · Signal clear; ready to depart.";
+        }
+      }
+
+      function updateSignalStatus() {
+        [1, 2].forEach((platform) => {
+          const clear = isSignalClear(platform);
+          const number = platform === 1 ? "one" : "two";
+          const lamp = document.getElementById("platform-" + number + "-lamp");
+          lamp.className = "signal-lamp" + (clear ? "" : " caution");
+          document.getElementById("platform-" + number + "-signal").textContent =
+            clear ? "Clear for departure" : "Occupied · hold";
+        });
+      }
+
+      function setTrainState(train, status, detail, resumeStatus) {
+        if (train.status === status && train.detail === detail && train.resumeStatus === resumeStatus) return;
+        train.status = status;
+        train.detail = detail;
+        train.resumeStatus = resumeStatus;
+        renderList();
+        if (train.id === selectedId) selectTrain(train.id);
       }
 
       function roundedRect(x, y, w, h, r, fill, stroke) {
@@ -672,7 +754,7 @@
         line(x + 14, y, x + 7, y + 6, "#f6d18b", 2);
       }
 
-      function drawScene(timestamp) {
+      function drawScene() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = canvas.getBoundingClientRect();
         const width = Math.max(1, rect.width);
@@ -768,7 +850,7 @@
         drawSign(923, 374, "1", "EASTBOUND");
         drawLamp(465, 394);
         drawLamp(701, 394);
-        drawSignal(1120, 469, true);
+        drawSignal(1120, 469, isSignalClear(1));
 
         roundedRect(61, 483, 1090, 48, 5, "#b4ad97");
         ctx.fillStyle = "#d5c9ad";
@@ -781,7 +863,7 @@
         drawSign(923, 464, "2", "SOUTHBOUND");
         drawLamp(465, 466);
         drawLamp(701, 466);
-        drawSignal(1120, 583, true);
+        drawSignal(1120, 583, isSignalClear(2));
 
         roundedRect(87, 377, 89, 25, 5, "#f3edda");
         text("PLATFORM 1", 131, 389, 9, "#385d5b", 760, "center");
@@ -806,31 +888,46 @@
         text("CENTRAL STATION", 24, 610, 9, "rgba(255,255,255,.73)", 700);
         text(paused ? "SIMULATION PAUSED" : (fast ? "SIMULATION 2×" : "SIMULATION 1×"), W - 24, 610, 9, "rgba(255,255,255,.73)", 700, "right");
 
-        if (!paused) {
-          const seconds = (timestamp - lastTime) / 1000 * (fast ? 4 : 1);
-          trains.forEach((train) => {
-            if (train.status === "approaching") {
-              train.x = Math.min(560, train.x + seconds * 5);
-              if (train.x >= 560) {
-                train.status = "platform";
-                train.detail = "At platform";
-                if (train.id === selectedId) selectTrain(train.id);
-              }
-            }
-          });
-        }
       }
 
       function animate(now) {
         const delta = Math.min((now - lastTime) / 1000, .1);
-        if (!paused) elapsed += delta * (fast ? 4 : 1);
+        if (!paused) {
+          const speed = fast ? 4 : 1;
+          elapsed += delta * speed;
+          trains.forEach((train) => {
+            const phase = train.status === "holding" ? train.resumeStatus : train.status;
+            if (phase !== "approaching" && phase !== "departing") return;
+
+            const distance = delta * speed * (phase === "approaching" ? 24 : 65);
+            const nextX = phase === "approaching" ? Math.min(arrivalStop, train.x + distance) : train.x + distance;
+            if (collidesAt(train, nextX)) {
+              setTrainState(train, "holding", "Held for safe separation", phase);
+              return;
+            }
+
+            if (train.status === "holding") {
+              setTrainState(train, phase, phase === "approaching" ? "Approaching Platform " + train.platform : "Departing toward east exit");
+            }
+            train.x = nextX;
+
+            if (phase === "approaching" && train.x >= arrivalStop) {
+              setTrainState(train, "platform", "Stopped at Platform " + train.platform);
+            } else if (phase === "departing" && train.x - trainTailOffset(train) > W + 20) {
+              setTrainState(train, "departed", "Departed station");
+              showToast(train.name + " cleared the east departure.");
+            }
+          });
+        }
         lastTime = now;
         const total = Math.floor(elapsed) % 86400;
         const hh = String(Math.floor(total / 3600)).padStart(2, "0");
         const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
         const ss = String(total % 60).padStart(2, "0");
         clockNode.textContent = hh + ":" + mm + ":" + ss;
-        drawScene(now);
+        updateControls();
+        updateSignalStatus();
+        drawScene();
         requestAnimationFrame(animate);
       }
 
@@ -843,10 +940,12 @@
 
       dispatchButton.addEventListener("click", () => {
         const train = trains.find((item) => item.id === selectedId);
-        if (!train || train.status === "departed") return;
-        train.status = "departed";
-        train.detail = "Departed station";
-        selectTrain(train.id);
+        if (!train) return;
+        if (!canDispatch(train)) {
+          showToast(controlMessage.textContent);
+          return;
+        }
+        setTrainState(train, "departing", "Departing toward east exit");
         showToast(train.name + " dispatched from Platform " + train.platform);
       });
 
@@ -854,7 +953,7 @@
         paused = !paused;
         pauseButton.textContent = paused ? "Resume" : "Pause";
         pauseButton.setAttribute("aria-pressed", String(paused));
-        controlMessage.textContent = paused ? "Simulation paused. Resume when you are ready." : "Simulation running. Choose a service to manage its platform.";
+        updateControls();
       });
 
       speedButton.addEventListener("click", () => {
