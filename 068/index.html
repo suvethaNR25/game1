@@ -107,8 +107,8 @@
       margin-bottom: 16px;
     }
     .mission-hud.level-two { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(2, auto); }
-    .mission-hud.level-three { grid-template-columns: minmax(145px, 1fr) repeat(3, minmax(82px, 116px)) repeat(2, auto); }
-    .mission-title, .mission-metric, .level-unlock {
+    .mission-hud.level-three { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(3, auto); }
+    .mission-title, .mission-metric, .level-unlock, .level-status {
       display: flex;
       min-height: 58px;
       align-items: center;
@@ -140,9 +140,10 @@
     .mission-metric.resource strong { color: #8ec2ff; }
     .mission-metric.resource.low strong { color: var(--red); }
     .level-unlock { justify-content: center; padding: 0 14px; color: #aebbd0; font-size: 10px; font-weight: 700; white-space: nowrap; }
-    .level-unlock[hidden] { display: none; }
+    .level-unlock[hidden], .level-status[hidden] { display: none; }
     .level-unlock.unlocked { border-color: rgba(114,224,186,.35); background: rgba(114,224,186,.08); color: var(--mint); cursor: pointer; }
     .level-unlock:disabled { cursor: not-allowed; opacity: .7; }
+    .level-status { justify-content: center; padding: 0 14px; border-color: rgba(114,224,186,.35); background: rgba(114,224,186,.08); color: var(--mint); font-size: 10px; font-weight: 700; white-space: nowrap; }
 
     .main-grid {
       display: grid;
@@ -527,7 +528,7 @@
       .scene-tag:nth-child(3) { display: none; }
       .mission-hud { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(82px, 105px)) auto; gap: 7px; }
       .mission-hud.level-two { grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(70px, 94px)) repeat(2, auto); }
-      .mission-hud.level-three { grid-template-columns: minmax(130px, 1fr) repeat(3, minmax(70px, 94px)) repeat(2, auto); }
+      .mission-hud.level-three { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(60px, 1fr)) repeat(3, auto); }
       .guide-steps { grid-template-columns: repeat(3, 1fr); }
       .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
@@ -540,7 +541,7 @@
       .mission-hud.level-two { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-three { grid-template-columns: repeat(4, 1fr); }
       .mission-title { grid-column: span 2; }
-      .level-unlock { grid-column: span 2; }
+      .level-unlock, .level-status { grid-column: span 2; }
       .side-panel { display: grid; grid-template-columns: 1fr; }
       .bottom-grid { grid-template-columns: 1fr; }
       .scene-topline { padding: 13px 14px 11px; }
@@ -560,7 +561,8 @@
       .canvas-hint { display: none; }
       .mission-hud { grid-template-columns: repeat(2, 1fr); }
       .mission-hud.level-two { grid-template-columns: repeat(2, 1fr); }
-      .mission-title, .level-unlock { grid-column: span 2; }
+      .mission-hud.level-three { grid-template-columns: repeat(2, 1fr); }
+      .mission-title, .level-unlock, .level-status { grid-column: span 2; }
       .guide-heading { align-items: flex-start; flex-direction: column; }
       .guide-hint { text-align: left; }
       .guide-steps { grid-template-columns: 1fr; }
@@ -606,9 +608,11 @@
       <div class="mission-metric timer"><span>Time left</span><strong id="level-timer">03:00</strong></div>
       <div class="mission-metric score"><span>Score</span><strong id="level-score">0</strong></div>
       <div class="mission-metric"><span>Schedules</span><strong id="schedule-counter">0 / 4</strong></div>
+      <div class="mission-metric" id="accuracy-metric" hidden><span>Accurate</span><strong id="accuracy-counter">0 / 8</strong></div>
       <div class="mission-metric resource" id="switch-operations-metric" hidden><span>Switches left</span><strong id="switch-operations-left">10 / 10</strong></div>
       <button class="level-unlock" id="level-two-button" type="button" disabled>Level 2 · Locked</button>
       <button class="level-unlock" id="level-three-button" type="button" hidden>Level 3 · Locked</button>
+      <div class="level-status" id="level-four-status" role="status" hidden>Level 4 · Unlocked</div>
     </section>
 
     <section class="main-grid" aria-label="Station control">
@@ -651,7 +655,7 @@
         <div class="schedule-meta"><span>Tuesday, 14 May</span><span class="clock" id="clock">09:42:00</span></div>
         <div class="train-list" id="train-list" aria-label="Scheduled trains"></div>
         <section class="upcoming-queue" id="upcoming-queue" aria-label="Upcoming train queue" hidden>
-          <div class="queue-heading"><strong>Upcoming queue</strong><span>Time ordered</span></div>
+          <div class="queue-heading"><strong>Upcoming queue</strong><span>Time · priority tie-break</span></div>
           <ol class="queue-list" id="queue-list" aria-live="polite"></ol>
           <p class="queue-empty" id="queue-empty" hidden>All trains have left the station.</p>
         </section>
@@ -749,7 +753,7 @@
         <li class="guide-step" id="guide-departure"><span class="step-number">5</span><span><strong>Dispatch on a clear route</strong>Wait for the departure time and clear the train ahead first.</span></li>
       </ol>
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
-      <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: assign each arriving service to an available platform and schedule all 8 trains from the live queue. Set its platform signal and close the crossing; trains can move in parallel on separate platforms, while same-platform conflicts remain blocked.</p>
+      <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: schedule all 8 services within 3 minutes. Arrival waves overlap at 11:02, 11:12, and 11:20; use all four platforms to keep trains moving safely. Earn +100 points per train when its arrival request and departure dispatch are each within 2 game minutes of schedule; trains already at a platform count as arrived. Same-platform conflicts remain blocked.</p>
       <p class="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
@@ -814,6 +818,8 @@
       const timerNode = document.getElementById("level-timer");
       const scoreNode = document.getElementById("level-score");
       const scheduleCounter = document.getElementById("schedule-counter");
+      const accuracyMetric = document.getElementById("accuracy-metric");
+      const accuracyCounter = document.getElementById("accuracy-counter");
       const switchOperationsMetric = document.getElementById("switch-operations-metric");
       const switchOperationsNode = document.getElementById("switch-operations-left");
       const gameOverlay = document.getElementById("game-overlay");
@@ -837,18 +843,20 @@
         Object.assign({}, initialTrains[3], { id: "732", name: "Commuter 732", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "10:23", departureTime: "10:29", status: "scheduled", color: "#dc7a8a", x: 180, service: "Commuter service", detail: "Waiting for Freight loop", requiredRoute: "freight", trainCarriages: 2 })
       ];
       const levelThreeTrains = [
-        { id: "619", name: "Freight 619", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "10:58", departureTime: "11:05", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for departure", trainCarriages: 4 },
-        { id: "228", name: "Local 228", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "11:00", departureTime: "11:06", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
-        { id: "412", name: "Express 412", trainType: "express", route: "Westmere → Central", destination: "Westmere", platform: 1, arrivalTime: "11:02", departureTime: "11:11", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 1", trainCarriages: 3 },
-        { id: "305", name: "Express 305", trainType: "express", route: "Eastgate → Central", destination: "Eastgate", platform: 2, arrivalTime: "11:03", departureTime: "11:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 2", trainCarriages: 3 },
-        { id: "741", name: "Regional 741", trainType: "local", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "11:14", departureTime: "11:19", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting in the queue", trainCarriages: 2 },
-        { id: "536", name: "Commuter 536", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 1, arrivalTime: "11:15", departureTime: "11:20", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting in the queue", trainCarriages: 2 },
-        { id: "883", name: "Rapid 883", trainType: "express", route: "Central → Harbor", destination: "Harbor", platform: 1, arrivalTime: "11:23", departureTime: "11:29", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting in the queue", trainCarriages: 3 },
-        { id: "194", name: "Local 194", trainType: "local", route: "Central → Hillcrest", destination: "Hillcrest", platform: 2, arrivalTime: "11:24", departureTime: "11:30", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting in the queue", trainCarriages: 2 }
+        { id: "619", name: "Freight 619", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "10:49", departureTime: "11:05", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for departure", trainCarriages: 4 },
+        { id: "228", name: "Local 228", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "10:51", departureTime: "11:06", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "412", name: "Express 412", trainType: "express", route: "Westmere → Central", destination: "Westmere", platform: 3, arrivalTime: "11:02", departureTime: "11:11", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 3", trainCarriages: 3 },
+        { id: "305", name: "Express 305", trainType: "express", route: "Eastgate → Central", destination: "Eastgate", platform: 4, arrivalTime: "11:02", departureTime: "11:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 4", trainCarriages: 3 },
+        { id: "741", name: "Regional 741", trainType: "local", route: "Maple Junction → Central", destination: "Maple Junction", platform: 1, arrivalTime: "11:12", departureTime: "11:22", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "536", name: "Commuter 536", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "11:12", departureTime: "11:23", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "883", name: "Rapid 883", trainType: "express", route: "Central → Harbor", destination: "Harbor", platform: 3, arrivalTime: "11:20", departureTime: "11:28", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting in the queue", trainCarriages: 3 },
+        { id: "194", name: "Local 194", trainType: "local", route: "Central → Hillcrest", destination: "Hillcrest", platform: 4, arrivalTime: "11:20", departureTime: "11:30", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting in the queue", trainCarriages: 2 }
       ];
       const trains = initialTrains.map((train) =>
         Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train));
       const levelDuration = 180;
+      const levelThreeAccuracyWindowSeconds = 120;
+      const levelThreeAccuracyBonus = 100;
       const switchOperationLimit = 10;
       const switchPenaltyPoints = 100;
       const switchPenaltySeconds = 10;
@@ -873,9 +881,11 @@
       let levelScore = 0;
       let switchOperationsRemaining = switchOperationLimit;
       let completedSchedules = 0;
+      let accurateSchedules = 0;
       let gameState = "playing";
       let levelTwoUnlocked = false;
       let levelThreeUnlocked = false;
+      let levelFourUnlocked = false;
       let lastQueueSignature = "";
       let guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
       let lastTime = performance.now();
@@ -1441,13 +1451,18 @@
         scoreNode.textContent = String(levelScore);
         scoreNode.parentElement.classList.toggle("penalty", levelScore < 0);
         scheduleCounter.textContent = completedSchedules + " / " + requiredSchedules;
+        accuracyMetric.hidden = currentLevel !== 3;
+        accuracyCounter.textContent = accurateSchedules + " / " + requiredSchedules;
         switchOperationsNode.textContent = switchOperationsRemaining + " / " + switchOperationLimit;
         switchOperationsMetric.hidden = currentLevel !== 2;
         switchOperationsMetric.classList.toggle("low", currentLevel === 2 && switchOperationsRemaining <= 2);
         document.getElementById("mission-hud").classList.toggle("level-two", currentLevel === 2);
         document.getElementById("mission-hud").classList.toggle("level-three", currentLevel === 3);
         document.getElementById("mission-hud").setAttribute("aria-label",
-          currentLevel === 2 ? "Level 2 resources and progress" : (currentLevel === 3 ? "Level 3 queue and progress" : "Level 1 progress"));
+          currentLevel === 2 ? "Level 2 resources and progress" : (currentLevel === 3 ? "Level 3 accuracy, queue and progress" : "Level 1 progress"));
+        const levelFourStatus = document.getElementById("level-four-status");
+        levelFourStatus.hidden = !levelFourUnlocked || currentLevel !== 3;
+        levelFourStatus.textContent = levelFourUnlocked ? "Level 4 · Unlocked" : "Level 4 · Locked";
       }
 
       function updateTutorial() {
@@ -1473,7 +1488,7 @@
         routeStep.hidden = currentLevel !== 2;
         guideSteps.classList.toggle("level-two", currentLevel === 2);
         document.getElementById("guide-heading").textContent = levelThree
-          ? "Level 3 guide · Queue and parallel movements"
+          ? "Level 3 guide · Rush-hour queue"
           : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements");
         const stepNumbers = currentLevel === 2
           ? { select: 1, platform: 2, safety: 3, route: 4, arrival: 5, departure: 6 }
@@ -1520,6 +1535,17 @@
             " · Unused switches: +" + switchBonus +
             (penaltyScore < 0 ? " · Penalties: " + penaltyScore : "") + ". Level 3 unlocked!";
           updateHud();
+        } else if (won && currentLevel === 3) {
+          const baseScore = completedSchedules * 250;
+          const accuracyBonus = accurateSchedules * levelThreeAccuracyBonus;
+          const penaltyScore = levelScore - baseScore - accuracyBonus;
+          const timeBonus = Math.floor(levelTimeRemaining) * 10;
+          levelScore += timeBonus;
+          levelFourUnlocked = true;
+          scoreBreakdown = " Base score: +" + baseScore + " · Accuracy: " + accurateSchedules +
+            "/" + requiredSchedules + " (+" + accuracyBonus + ") · Time bonus: +" + timeBonus +
+            (penaltyScore < 0 ? " · Penalties: " + penaltyScore : "") + ". Level 4 unlocked!";
+          updateHud();
         }
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
@@ -1550,10 +1576,22 @@
         if (train.completed) return;
         train.completed = true;
         completedSchedules += 1;
-        levelScore += 250;
+        let accuracyBonus = 0;
+        if (currentLevel === 3) {
+          const arrivalAccurate = !Number.isFinite(train.arrivalRequestedAt) ||
+            Math.abs(train.arrivalRequestedAt - secondsAt(train.arrivalTime)) <= levelThreeAccuracyWindowSeconds;
+          const departureAccurate = Number.isFinite(train.departureDispatchedAt) &&
+            Math.abs(train.departureDispatchedAt - secondsAt(train.departureTime)) <= levelThreeAccuracyWindowSeconds;
+          if (arrivalAccurate && departureAccurate) {
+            accurateSchedules += 1;
+            accuracyBonus = levelThreeAccuracyBonus;
+          }
+        }
+        levelScore += 250 + accuracyBonus;
         markGuideStep("departure");
         updateHud();
-        showToast(train.name + " scheduled successfully · +250 points");
+        showToast(train.name + " scheduled successfully · +" + (250 + accuracyBonus) +
+          " points" + (accuracyBonus ? " · accurate schedule bonus" : ""));
         if (completedSchedules >= requiredSchedules) finishGame("won");
       }
 
@@ -2027,6 +2065,7 @@
         levelScore = 0;
         switchOperationsRemaining = switchOperationLimit;
         completedSchedules = 0;
+        accurateSchedules = 0;
         gameState = "playing";
         guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
         lastTime = performance.now();
@@ -2043,7 +2082,7 @@
           ? "Rush hour"
           : (currentLevel === 2 ? "Switchyard" : "First shift");
         document.getElementById("level-subtitle").textContent = currentLevel === 3
-          ? "Concurrent arrivals · 8 services"
+          ? "Overlapping arrivals · 8 services"
           : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training");
         const levelButton = document.getElementById("level-two-button");
         levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
@@ -2112,6 +2151,7 @@
           return;
         }
         train.x = 150;
+        train.arrivalRequestedAt = elapsed;
         markGuideStep("platform");
         markGuideStep("arrival");
         setTrainState(train, "approaching", "Approaching Platform " + train.platform);
@@ -2125,6 +2165,7 @@
           showToast(controlMessage.textContent);
           return;
         }
+        train.departureDispatchedAt = elapsed;
         setTrainState(train, "departing", "Departing toward east exit");
         showToast(train.name + " dispatched from Platform " + train.platform);
       });
