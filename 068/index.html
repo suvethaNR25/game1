@@ -236,7 +236,11 @@
     }
     .train-icon svg { width: 19px; height: 19px; }
     .train-copy { min-width: 0; flex: 1; }
-    .train-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .train-name { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12px; font-weight: 700; }
+    .priority-chip { flex: 0 0 auto; padding: 2px 5px; border-radius: 5px; font-size: 7px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+    .priority-express { background: rgba(255,201,109,.13); color: #ffd58e; }
+    .priority-local { background: rgba(121,186,255,.12); color: #a9d2ff; }
+    .priority-freight { background: rgba(189,209,236,.1); color: #c1ccdc; }
     .train-route { margin-top: 2px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
     .train-times { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; color: #b9c9dc; font-size: 9px; font-variant-numeric: tabular-nums; }
     .train-side { display: grid; justify-items: end; gap: 5px; }
@@ -425,6 +429,7 @@
     .guide-step.active .step-number { background: rgba(121,186,255,.16); color: var(--blue); }
     .resource-rules-note { margin: 11px 0 0; color: #e7c982; font-size: 10px; }
     .resource-rules-note[hidden] { display: none; }
+    .priority-rules-note { margin: 11px 0 0; color: #d3deef; font-size: 10px; }
     .game-overlay {
       position: fixed;
       inset: 0;
@@ -661,6 +666,7 @@
             <div><span class="detail-label">Destination</span><span class="detail-value" id="detail-destination">—</span></div>
             <div><span class="detail-label">Arrival</span><span class="detail-value" id="detail-arrival">—</span></div>
             <div><span class="detail-label">Departure</span><span class="detail-value" id="detail-departure">—</span></div>
+            <div><span class="detail-label">Priority · minimum stop</span><span class="detail-value" id="train-priority-detail">—</span></div>
             <div id="required-route-detail" hidden><span class="detail-label">Required route</span><span class="detail-value" id="detail-required-route">—</span></div>
             <div><span class="detail-label">Service</span><span class="detail-value" id="detail-service">—</span></div>
           </div>
@@ -744,6 +750,7 @@
       </ol>
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
       <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: assign each arriving service to an available platform and schedule all 8 trains from the live queue. Set its platform signal and close the crossing; trains can move in parallel on separate platforms, while same-platform conflicts remain blocked.</p>
+      <p class="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
     <section class="bottom-grid" aria-label="Signals and upcoming service">
@@ -816,28 +823,28 @@
       const platformNumbers = [1, 2, 3, 4];
       const platformTrackYs = { 1: 379, 2: 443, 3: 507, 4: 571 };
       const initialTrains = [
-        { id: "204", name: "Express 204", route: "Westfield → Central", destination: "Westfield", platform: 1, arrivalTime: "09:44", departureTime: "09:49", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting arrival slot", trainCarriages: 3 },
-        { id: "118", name: "Local 118", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "09:38", departureTime: "09:47", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
-        { id: "531", name: "Freight 531", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "09:35", departureTime: "09:51", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Awaiting route", trainCarriages: 4 },
-        { id: "206", name: "Express 206", route: "Central → Eastgate", destination: "Eastgate", platform: 3, arrivalTime: "09:40", departureTime: "09:55", status: "ready", color: "#a481d6", x: 930, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
+        { id: "204", name: "Express 204", trainType: "express", route: "Westfield → Central", destination: "Westfield", platform: 1, arrivalTime: "09:44", departureTime: "09:49", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting arrival slot", trainCarriages: 3 },
+        { id: "118", name: "Local 118", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "09:38", departureTime: "09:47", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "531", name: "Freight 531", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "09:35", departureTime: "09:51", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Awaiting route", trainCarriages: 4 },
+        { id: "206", name: "Express 206", trainType: "express", route: "Central → Eastgate", destination: "Eastgate", platform: 3, arrivalTime: "09:40", departureTime: "09:55", status: "ready", color: "#a481d6", x: 930, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
       ];
       const levelTwoTrains = [
         Object.assign({}, initialTrains[0], { arrivalTime: "10:01", departureTime: "10:07", requiredRoute: "branch", detail: "Waiting for Lake branch" }),
         Object.assign({}, initialTrains[1], { arrivalTime: "09:55", departureTime: "10:05", requiredRoute: "branch", detail: "Boarding for Lake branch" }),
         Object.assign({}, initialTrains[2], { arrivalTime: "09:50", departureTime: "10:03", requiredRoute: "freight", detail: "Awaiting Freight loop" }),
         Object.assign({}, initialTrains[3], { arrivalTime: "09:58", departureTime: "10:09", requiredRoute: "mainline", detail: "On Main line schedule" }),
-        Object.assign({}, initialTrains[3], { id: "312", name: "Regional 312", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "10:15", departureTime: "10:21", status: "scheduled", color: "#53adbd", x: 180, service: "Intercity regional", detail: "Waiting for Main line", requiredRoute: "mainline", trainCarriages: 2 }),
-        Object.assign({}, initialTrains[3], { id: "732", name: "Commuter 732", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "10:23", departureTime: "10:29", status: "scheduled", color: "#dc7a8a", x: 180, service: "Commuter service", detail: "Waiting for Freight loop", requiredRoute: "freight", trainCarriages: 2 })
+        Object.assign({}, initialTrains[3], { id: "312", name: "Regional 312", trainType: "local", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "10:15", departureTime: "10:21", status: "scheduled", color: "#53adbd", x: 180, service: "Intercity regional", detail: "Waiting for Main line", requiredRoute: "mainline", trainCarriages: 2 }),
+        Object.assign({}, initialTrains[3], { id: "732", name: "Commuter 732", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 2, arrivalTime: "10:23", departureTime: "10:29", status: "scheduled", color: "#dc7a8a", x: 180, service: "Commuter service", detail: "Waiting for Freight loop", requiredRoute: "freight", trainCarriages: 2 })
       ];
       const levelThreeTrains = [
-        { id: "619", name: "Freight 619", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "10:58", departureTime: "11:05", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for departure", trainCarriages: 4 },
-        { id: "228", name: "Local 228", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "11:00", departureTime: "11:06", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
-        { id: "412", name: "Express 412", route: "Westmere → Central", destination: "Westmere", platform: 1, arrivalTime: "11:02", departureTime: "11:11", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 1", trainCarriages: 3 },
-        { id: "305", name: "Express 305", route: "Eastgate → Central", destination: "Eastgate", platform: 2, arrivalTime: "11:03", departureTime: "11:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 2", trainCarriages: 3 },
-        { id: "741", name: "Regional 741", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "11:14", departureTime: "11:19", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting in the queue", trainCarriages: 2 },
-        { id: "536", name: "Commuter 536", route: "Rivermouth → Central", destination: "Rivermouth", platform: 1, arrivalTime: "11:15", departureTime: "11:20", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting in the queue", trainCarriages: 2 },
-        { id: "883", name: "Rapid 883", route: "Central → Harbor", destination: "Harbor", platform: 1, arrivalTime: "11:23", departureTime: "11:29", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting in the queue", trainCarriages: 3 },
-        { id: "194", name: "Local 194", route: "Central → Hillcrest", destination: "Hillcrest", platform: 2, arrivalTime: "11:24", departureTime: "11:30", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting in the queue", trainCarriages: 2 }
+        { id: "619", name: "Freight 619", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "10:58", departureTime: "11:05", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for departure", trainCarriages: 4 },
+        { id: "228", name: "Local 228", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "11:00", departureTime: "11:06", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "412", name: "Express 412", trainType: "express", route: "Westmere → Central", destination: "Westmere", platform: 1, arrivalTime: "11:02", departureTime: "11:11", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 1", trainCarriages: 3 },
+        { id: "305", name: "Express 305", trainType: "express", route: "Eastgate → Central", destination: "Eastgate", platform: 2, arrivalTime: "11:03", departureTime: "11:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 2", trainCarriages: 3 },
+        { id: "741", name: "Regional 741", trainType: "local", route: "Maple Junction → Central", destination: "Maple Junction", platform: 2, arrivalTime: "11:14", departureTime: "11:19", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "536", name: "Commuter 536", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 1, arrivalTime: "11:15", departureTime: "11:20", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting in the queue", trainCarriages: 2 },
+        { id: "883", name: "Rapid 883", trainType: "express", route: "Central → Harbor", destination: "Harbor", platform: 1, arrivalTime: "11:23", departureTime: "11:29", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting in the queue", trainCarriages: 3 },
+        { id: "194", name: "Local 194", trainType: "local", route: "Central → Hillcrest", destination: "Hillcrest", platform: 2, arrivalTime: "11:24", departureTime: "11:30", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting in the queue", trainCarriages: 2 }
       ];
       const trains = initialTrains.map((train) =>
         Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train));
@@ -879,6 +886,11 @@
       const queueEmpty = document.getElementById("queue-empty");
       const statusText = { scheduled: "SCHEDULED", approaching: "APPROACHING", platform: "AT PLATFORM", ready: "ON TIME", departing: "DEPARTING", holding: "HELD", departed: "DEPARTED" };
       const statusClass = { scheduled: "status-scheduled", approaching: "status-approaching", platform: "status-platform", ready: "status-ready", departing: "status-departing", holding: "status-holding", departed: "status-departed" };
+      const trainClasses = {
+        express: { label: "Passenger express", shortLabel: "EXPRESS", priority: 1, priorityName: "HIGH", dwellMinutes: 2 },
+        local: { label: "Local passenger", shortLabel: "LOCAL", priority: 2, priorityName: "STANDARD", dwellMinutes: 4 },
+        freight: { label: "Freight", shortLabel: "FREIGHT", priority: 3, priorityName: "LOW", dwellMinutes: 6 }
+      };
       const safeGap = 28;
       const arrivalStop = 560;
       const gameSecondsPerRealSecond = 60;
@@ -899,11 +911,14 @@
           button.type = "button";
           button.className = "train-row" + (train.id === selectedId ? " selected" : "");
           button.setAttribute("aria-pressed", String(train.id === selectedId));
+          const trainClass = trainClasses[train.trainType];
           const routeText = currentLevel === 2 ? '<span>' + routeShortNames[train.requiredRoute] + '</span>' : "";
           const platformText = train.status === "scheduled" && !train.platformAssigned ? "P?" : "P" + train.platform;
+          const priorityChip = '<span class="priority-chip priority-' + train.trainType + '">' +
+            trainClass.shortLabel + ' · ' + trainClass.priorityName + '</span>';
           button.innerHTML = '<span class="train-icon" style="color:' + train.color + '">' + trainIcon() + '</span>' +
-            '<span class="train-copy"><span class="train-name">' + train.name + '</span><span class="train-route">' + train.route + '</span>' +
-            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span><span>' + platformText + '</span>' + routeText + '</span></span>' +
+            '<span class="train-copy"><span class="train-name">' + train.name + priorityChip + '</span><span class="train-route">' + train.route + '</span>' +
+            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span><span>' + platformText + '</span><span>STOP ' + trainClass.dwellMinutes + ' MIN</span>' + routeText + '</span></span>' +
             '<span class="train-side"><span class="status ' + statusClass[train.status] + '">' + statusText[train.status] + '</span></span>';
           button.addEventListener("click", () => {
             markGuideStep("select");
@@ -928,6 +943,9 @@
         document.getElementById("detail-destination").textContent = train.destination;
         document.getElementById("detail-arrival").textContent = train.arrivalTime;
         document.getElementById("detail-departure").textContent = train.departureTime;
+        const trainClass = trainClasses[train.trainType];
+        document.getElementById("train-priority-detail").textContent =
+          trainClass.priorityName + " · " + trainClass.dwellMinutes + " min stop";
         document.getElementById("detail-service").textContent = train.service;
         const requiredRoute = document.getElementById("required-route-detail");
         requiredRoute.hidden = currentLevel !== 2;
@@ -955,6 +973,39 @@
       function secondsAt(time) {
         const parts = time.split(":").map(Number);
         return parts[0] * 3600 + parts[1] * 60;
+      }
+
+      function dwellCompletesAt(train) {
+        const classInfo = trainClasses[train.trainType];
+        const arrival = Number.isFinite(train.platformArrivalSeconds)
+          ? train.platformArrivalSeconds : secondsAt(train.arrivalTime);
+        return arrival + classInfo.dwellMinutes * 60;
+      }
+
+      function earliestDepartureAt(train) {
+        return Math.max(secondsAt(train.departureTime), dwellCompletesAt(train));
+      }
+
+      function formatGameTime(seconds) {
+        const total = Math.ceil(seconds / 60) * 60 % 86400;
+        const hours = String(Math.floor(total / 3600)).padStart(2, "0");
+        const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        return hours + ":" + minutes;
+      }
+
+      function priorityDepartureBlocker(train) {
+        const trainPriority = trainClasses[train.trainType].priority;
+        const scheduledDeparture = secondsAt(train.departureTime);
+        return trains.find((other) => {
+          if (other.id === train.id || (other.status !== "platform" && other.status !== "ready")) return false;
+          if (currentLevel === 3 && other.platform !== train.platform) return false;
+          if (trainClasses[other.trainType].priority >= trainPriority ||
+            secondsAt(other.departureTime) > scheduledDeparture) return false;
+          return elapsed >= earliestDepartureAt(other) &&
+            elapsed >= secondsAt(other.departureTime) &&
+            !trainAhead(other) &&
+            !movementBlockingTrain(other);
+        });
       }
 
       function platformIsAvailable(train, platform) {
@@ -1112,7 +1163,9 @@
 
       function canDispatch(train) {
         return gameState === "playing" && !paused && (train.status === "platform" || train.status === "ready") &&
-          elapsed >= secondsAt(train.departureTime) && !trainAhead(train) && !movementSwitchIssue(train) && !movementBlockingTrain(train);
+          elapsed >= secondsAt(train.departureTime) && elapsed >= earliestDepartureAt(train) &&
+          !trainAhead(train) && !movementSwitchIssue(train) && !movementBlockingTrain(train) &&
+          !priorityDepartureBlocker(train);
       }
 
       function updateControls() {
@@ -1121,6 +1174,8 @@
         const active = gameState === "playing";
         const moving = movingTrain();
         const movementBlocker = movementBlockingTrain(train);
+        const priorityBlocker = train.status === "platform" || train.status === "ready"
+          ? priorityDepartureBlocker(train) : null;
         const budgetEmpty = currentLevel === 2 && switchOperationsRemaining <= 0;
         const switchesLocked = !active || Boolean(moving) || budgetEmpty;
         pauseButton.disabled = !active;
@@ -1239,10 +1294,25 @@
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Wait " + train.departureTime;
           controlMessage.textContent = "Train " + train.id + " is scheduled to depart at " + train.departureTime + ".";
+        } else if (elapsed < dwellCompletesAt(train)) {
+          const trainClass = trainClasses[train.trainType];
+          const remainingMinutes = Math.ceil((dwellCompletesAt(train) - elapsed) / 60);
+          arrivalButton.textContent = "Arrival complete";
+          dispatchButton.textContent = "Dwell " + remainingMinutes + "m";
+          controlMessage.textContent = trainClass.label + " requires a " + trainClass.dwellMinutes +
+            "-minute minimum stop. Earliest departure " + formatGameTime(dwellCompletesAt(train)) + ".";
         } else if (trainAhead(train)) {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Route occupied";
           controlMessage.textContent = "Route blocked: " + trainAhead(train).name + " is ahead on Platform " + train.platform + ". Dispatch the leading train first.";
+        } else if (priorityBlocker) {
+          const blockerClass = trainClasses[priorityBlocker.trainType];
+          const trainClass = trainClasses[train.trainType];
+          arrivalButton.textContent = "Arrival complete";
+          dispatchButton.textContent = "Prioritize " + blockerClass.shortLabel;
+          controlMessage.textContent = priorityBlocker.name + " (" + blockerClass.priorityName +
+            " priority) is ready; dispatch it before " + train.name + " (" +
+            trainClass.priorityName + " priority).";
         } else {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Dispatch train";
@@ -1284,7 +1354,9 @@
             const timeLabel = arriving ? train.arrivalTime : train.departureTime;
             return { train: train, arriving: arriving, timeLabel: timeLabel, time: secondsAt(timeLabel) };
           })
-          .sort((a, b) => a.time - b.time || a.train.id.localeCompare(b.train.id));
+          .sort((a, b) => a.time - b.time ||
+            trainClasses[a.train.trainType].priority - trainClasses[b.train.trainType].priority ||
+            a.train.id.localeCompare(b.train.id));
         queuePanel.hidden = currentLevel !== 3;
         if (currentLevel === 3) {
           const signature = upcomingEvents.map((event) =>
@@ -1301,6 +1373,7 @@
               const title = document.createElement("strong");
               const details = document.createElement("span");
               const action = document.createElement("span");
+              const trainClass = trainClasses[event.train.trainType];
               const status = event.train.status === "approaching" || event.train.status === "departing" || event.train.status === "holding"
                 ? "In motion"
                 : (event.arriving && !event.train.platformAssigned ? "Assign platform" : (event.arriving ? "Arrival" : "Departure"));
@@ -1321,7 +1394,9 @@
               time.textContent = event.timeLabel;
               service.className = "queue-service";
               title.textContent = event.train.name;
-              details.textContent = event.train.destination + " · " + platformDescription + " · " + status;
+              details.textContent = event.train.destination + " · " + platformDescription + " · " +
+                trainClass.priorityName + " priority · stop " +
+                trainClass.dwellMinutes + "m · " + status;
               service.append(title, details);
               action.className = "queue-action";
               action.textContent = event.arriving ? "ARR" : "DEP";
@@ -1343,12 +1418,15 @@
         }
 
         const train = upcoming.train;
-        const title = train.name + " · " + (upcoming.arriving
+        const trainClass = trainClasses[train.trainType];
+        const title = train.name + " · " + trainClass.priorityName + " priority · " + (upcoming.arriving
           ? (train.platformAssigned ? "Arrival at Platform " + train.platform : "Arrival · platform assignment needed")
           : "Departure at Platform " + train.platform);
         const description = upcoming.arriving
-          ? "From " + train.route.split(" → ")[0] + " · scheduled " + train.arrivalTime
-          : train.route.split(" → ")[1] + " · scheduled " + train.departureTime;
+          ? "From " + train.route.split(" → ")[0] + " · scheduled " + train.arrivalTime +
+            " · " + trainClass.dwellMinutes + " min stop"
+          : train.route.split(" → ")[1] + " · scheduled " + train.departureTime +
+            " · " + trainClass.priorityName + " priority";
         document.getElementById("next-event-time").textContent = upcoming.arriving ? train.arrivalTime : train.departureTime;
         document.getElementById("next-event-title").textContent = title;
         document.getElementById("next-event-description").textContent = description;
@@ -1894,6 +1972,7 @@
             train.x = nextX;
 
             if (phase === "approaching" && train.x >= arrivalStop) {
+              train.platformArrivalSeconds = elapsed;
               setTrainState(train, "platform", "Stopped at Platform " + train.platform);
             } else if (phase === "departing" && train.x - trainTailOffset(train) > W + 20) {
               setTrainState(train, "departed", "Departed station");
