@@ -111,6 +111,7 @@
     .mission-hud.level-two { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(2, auto); }
     .mission-hud.level-three { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(3, auto); }
     .mission-hud.level-four { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(4, auto); }
+    .mission-hud.level-five { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(76px, 105px)) repeat(4, auto); }
     .mission-title, .mission-metric, .level-unlock, .level-status {
       display: flex;
       min-height: 58px;
@@ -180,7 +181,7 @@
     .scene-tag.warning { border-color: rgba(255,201,109,.38); background: rgba(255,201,109,.07); color: #ffda92; }
 
     .canvas-wrap { position: relative; background: #b8d7dc; }
-    #station-canvas { display: block; width: 100%; aspect-ratio: 1200 / 620; cursor: crosshair; }
+    #station-canvas { display: block; width: 100%; aspect-ratio: 1200 / 660; cursor: crosshair; }
     .canvas-hint {
       position: absolute;
       right: 12px;
@@ -493,6 +494,7 @@
     .bottom-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .signal-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
     .platform-status-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+    .platform-status-card[hidden], .platform-choice[hidden], .platform-route-switch[hidden], .signal-switch[hidden], .signal-item[hidden], .route-choice[hidden] { display: none; }
     .platform-status-card { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 8px 7px; border: 1px solid rgba(114,224,186,.2); border-radius: 9px; background: rgba(114,224,186,.05); }
     .platform-status-card.occupied { border-color: rgba(255,116,110,.24); background: rgba(255,116,110,.06); }
     .platform-status-card.disrupted { border-color: rgba(255,116,110,.42); background: rgba(255,116,110,.09); }
@@ -555,6 +557,7 @@
       .mission-hud.level-two { grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(70px, 94px)) repeat(2, auto); }
       .mission-hud.level-three { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(60px, 1fr)) repeat(3, auto); }
       .mission-hud.level-four { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(60px, 1fr)) repeat(4, auto); }
+      .mission-hud.level-five { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(55px, 1fr)) repeat(4, auto); }
       .guide-steps { grid-template-columns: repeat(3, 1fr); }
       .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
@@ -567,6 +570,7 @@
       .mission-hud.level-two { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-three { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-four { grid-template-columns: repeat(4, 1fr); }
+      .mission-hud.level-five { grid-template-columns: repeat(4, 1fr); }
       .mission-title { grid-column: span 2; }
       .level-unlock, .level-status { grid-column: span 2; }
       .side-panel { display: grid; grid-template-columns: 1fr; }
@@ -590,6 +594,7 @@
       .mission-hud.level-two { grid-template-columns: repeat(2, 1fr); }
       .mission-hud.level-three { grid-template-columns: repeat(2, 1fr); }
       .mission-hud.level-four { grid-template-columns: repeat(2, 1fr); }
+      .mission-hud.level-five { grid-template-columns: repeat(2, 1fr); }
       .mission-title, .level-unlock, .level-status { grid-column: span 2; }
       .guide-heading { align-items: flex-start; flex-direction: column; }
       .guide-hint { text-align: left; }
@@ -638,6 +643,7 @@
       <div class="mission-metric"><span>Schedules</span><strong id="schedule-counter">0 / 4</strong></div>
       <div class="mission-metric" id="accuracy-metric" hidden><span>Accurate</span><strong id="accuracy-counter">0 / 8</strong></div>
       <div class="mission-metric" id="emergency-metric" hidden><span>Alerts cleared</span><strong id="emergency-counter">0 / 3</strong></div>
+      <div class="mission-metric" id="deadline-metric" hidden><span>On deadline</span><strong id="deadline-counter">0 / 10</strong></div>
       <div class="mission-metric resource" id="switch-operations-metric" hidden><span>Switches left</span><strong id="switch-operations-left">10 / 10</strong></div>
       <button class="level-unlock" id="level-two-button" type="button" disabled>Level 2 · Locked</button>
       <button class="level-unlock" id="level-three-button" type="button" hidden>Level 3 · Locked</button>
@@ -655,12 +661,12 @@
           <div class="scene-tags" aria-label="Station conditions">
             <span class="scene-tag" id="weather-tag">Clear weather</span>
             <span class="scene-tag" id="visibility-tag">Visibility 10 km</span>
-            <span class="scene-tag">4 platforms</span>
+            <span class="scene-tag" id="platform-count-tag">4 platforms</span>
           </div>
         </div>
         <div class="canvas-wrap">
           <canvas id="station-canvas" aria-label="Illustrated railway station with four platforms, track signals, route switches, crossing gates, and moving trains">
-            A railway station with four platforms, track signals, route switches, crossing gates, and moving trains.
+            A railway station with platforms, track signals, route switches, crossing gates, and moving trains.
           </canvas>
           <span class="canvas-hint">Select a train to view its route</span>
         </div>
@@ -707,6 +713,7 @@
             <div><span class="detail-label">Arrival</span><span class="detail-value" id="detail-arrival">—</span></div>
             <div><span class="detail-label">Departure</span><span class="detail-value" id="detail-departure">—</span></div>
             <div><span class="detail-label">Priority · minimum stop</span><span class="detail-value" id="train-priority-detail">—</span></div>
+            <div id="deadline-detail" hidden><span class="detail-label">Departure deadline</span><span class="detail-value" id="detail-deadline">—</span></div>
             <div id="required-route-detail" hidden><span class="detail-label">Required route</span><span class="detail-value" id="detail-required-route">—</span></div>
             <div><span class="detail-label">Service</span><span class="detail-value" id="detail-service">—</span></div>
           </div>
@@ -718,6 +725,8 @@
             <button class="platform-choice" type="button" data-platform="2" aria-pressed="false">Platform 2</button>
             <button class="platform-choice" type="button" data-platform="3" aria-pressed="false">Platform 3</button>
             <button class="platform-choice" type="button" data-platform="4" aria-pressed="false">Platform 4</button>
+            <button class="platform-choice" type="button" data-platform="5" aria-pressed="false" hidden>Platform 5</button>
+            <button class="platform-choice" type="button" data-platform="6" aria-pressed="false" hidden>Platform 6</button>
           </div>
         </div>
         <section class="route-switch-panel" id="route-switch-panel" aria-label="Track switch" hidden>
@@ -729,6 +738,9 @@
             <button class="route-choice" type="button" data-route="mainline" aria-pressed="false">Main line</button>
             <button class="route-choice" type="button" data-route="branch" aria-pressed="false">Lake branch</button>
             <button class="route-choice" type="button" data-route="freight" aria-pressed="false">Freight loop</button>
+            <button class="route-choice" type="button" data-route="north" aria-pressed="false" hidden>North spur</button>
+            <button class="route-choice" type="button" data-route="east" aria-pressed="false" hidden>East connector</button>
+            <button class="route-choice" type="button" data-route="harbor" aria-pressed="false" hidden>Harbor line</button>
           </div>
           <p class="route-switch-hint" id="route-switch-hint">Select a train to see its required route.</p>
         </section>
@@ -744,6 +756,8 @@
               <button class="safety-switch signal-switch" type="button" data-signal-platform="2" aria-pressed="false" aria-label="Set Platform 2 signal to clear"><span>Signal P2</span><strong class="switch-value">STOP</strong></button>
               <button class="safety-switch signal-switch" type="button" data-signal-platform="3" aria-pressed="false" aria-label="Set Platform 3 signal to clear"><span>Signal P3</span><strong class="switch-value">STOP</strong></button>
               <button class="safety-switch signal-switch" type="button" data-signal-platform="4" aria-pressed="false" aria-label="Set Platform 4 signal to clear"><span>Signal P4</span><strong class="switch-value">STOP</strong></button>
+              <button class="safety-switch signal-switch" type="button" data-signal-platform="5" aria-pressed="false" aria-label="Set Platform 5 signal to clear" hidden><span>Signal P5</span><strong class="switch-value">STOP</strong></button>
+              <button class="safety-switch signal-switch" type="button" data-signal-platform="6" aria-pressed="false" aria-label="Set Platform 6 signal to clear" hidden><span>Signal P6</span><strong class="switch-value">STOP</strong></button>
             </div>
           </div>
           <div class="switch-group" id="platform-route-switch-group">
@@ -753,6 +767,8 @@
               <button class="safety-switch platform-route-switch" type="button" data-platform-route="2" aria-pressed="false">Platform 2</button>
               <button class="safety-switch platform-route-switch" type="button" data-platform-route="3" aria-pressed="false">Platform 3</button>
               <button class="safety-switch platform-route-switch" type="button" data-platform-route="4" aria-pressed="false">Platform 4</button>
+              <button class="safety-switch platform-route-switch" type="button" data-platform-route="5" aria-pressed="false" hidden>Platform 5</button>
+              <button class="safety-switch platform-route-switch" type="button" data-platform-route="6" aria-pressed="false" hidden>Platform 6</button>
             </div>
           </div>
           <div class="switch-group">
@@ -783,7 +799,7 @@
       </div>
       <ol class="guide-steps" id="guide-steps">
         <li class="guide-step" id="guide-select"><span class="step-number">1</span><span><strong>Select a service</strong>Check its route, times, and assigned platform.</span></li>
-        <li class="guide-step" id="guide-platform"><span class="step-number">2</span><span><strong>Assign an open platform</strong>Choose one of four available platforms before requesting an arrival.</span></li>
+        <li class="guide-step" id="guide-platform"><span class="step-number">2</span><span><strong>Assign an open platform</strong>Choose an available platform before requesting an arrival.</span></li>
         <li class="guide-step" id="guide-safety"><span class="step-number">3</span><span><strong>Set safety switches</strong>Clear its signal, align its platform route, and close the crossing.</span></li>
         <li class="guide-step" id="guide-route" hidden><span class="step-number">4</span><span><strong>Align the track switch</strong>Set the switch to the train's required route before movement.</span></li>
         <li class="guide-step" id="guide-arrival"><span class="step-number">4</span><span><strong>Request its arrival</strong>Wait for the arrival slot; the train stops at its platform.</span></li>
@@ -792,7 +808,8 @@
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
       <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: schedule all 8 services within 3 minutes. Arrival waves overlap at 11:02, 11:12, and 11:20; use all four platforms to keep trains moving safely. Earn +100 points per train when its arrival request and departure dispatch are each within 2 game minutes of schedule; trains already at a platform count as arrived. Same-platform conflicts remain blocked.</p>
       <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services before the strict 3-minute timer expires. Signal failures, platform blockages, and track closures can overlap; when a route closes, divert an affected train to an open route before it reaches the junction or hold it until the route reopens. Only one train may move at a time. Weather also changes each replay: heavy rain, dense fog, or night visibility slows trains and increases safe spacing. Resolve all 3 alerts for +150 points each, then finish the schedule to unlock Level 5.</p>
-      <p class="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
+      <p class="resource-rules-note" id="level-five-rules" hidden>Level 5: manage 10 services across six platforms and six interlocking routes. Balance express, local, and freight priorities against each train's departure deadline; early-deadline trains take precedence, with service priority breaking ties. Depart by the deadline for +50 points, or dispatch late for a 100-point penalty. Only one train may move at a time.</p>
+      <p class="priority-rules-note" id="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
     <section class="bottom-grid" aria-label="Signals and upcoming service">
@@ -804,6 +821,8 @@
           <div class="signal-item"><i class="signal-lamp caution" id="platform-2-lamp"></i><div><div class="signal-name">Platform 2 signal</div><div class="signal-state" id="platform-2-signal">Route occupied</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-3-lamp"></i><div><div class="signal-name">Platform 3 signal</div><div class="signal-state" id="platform-3-signal">At stop · activate signal</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-4-lamp"></i><div><div class="signal-name">Platform 4 signal</div><div class="signal-state" id="platform-4-signal">At stop · activate signal</div></div></div>
+          <div class="signal-item" data-signal-status="5" hidden><i class="signal-lamp caution" id="platform-5-lamp"></i><div><div class="signal-name">Platform 5 signal</div><div class="signal-state" id="platform-5-signal">At stop · activate signal</div></div></div>
+          <div class="signal-item" data-signal-status="6" hidden><i class="signal-lamp caution" id="platform-6-lamp"></i><div><div class="signal-name">Platform 6 signal</div><div class="signal-state" id="platform-6-signal">At stop · activate signal</div></div></div>
           <div class="signal-item" id="weather-warning-item" aria-label="Weather warning signal"><i class="signal-lamp" id="weather-warning-lamp"></i><div><div class="signal-name">Weather warning</div><div class="signal-state" id="weather-warning-state" aria-live="polite">Normal · visibility 10 km</div></div></div>
         </div>
         <div class="platform-status-grid" id="platform-status-grid" aria-label="Platform availability">
@@ -811,6 +830,8 @@
           <div class="platform-status-card" data-platform-status="2"><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 2</strong><span>AVAILABLE</span></span></div>
           <div class="platform-status-card" data-platform-status="3"><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 3</strong><span>AVAILABLE</span></span></div>
           <div class="platform-status-card" data-platform-status="4"><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 4</strong><span>AVAILABLE</span></span></div>
+          <div class="platform-status-card" data-platform-status="5" hidden><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 5</strong><span>AVAILABLE</span></span></div>
+          <div class="platform-status-card" data-platform-status="6" hidden><i class="platform-light"></i><span class="platform-status-copy"><strong>Platform 6</strong><span>AVAILABLE</span></span></div>
         </div>
       </section>
       <section class="bottom-card">
@@ -879,9 +900,11 @@
       const gameOverlay = document.getElementById("game-overlay");
       const resultCard = document.getElementById("result-card");
       const W = 1200;
-      const H = 620;
-      const platformNumbers = [1, 2, 3, 4];
-      const platformTrackYs = { 1: 379, 2: 443, 3: 507, 4: 571 };
+      const H = 660;
+      let platformNumbers = [1, 2, 3, 4];
+      let platformTrackYs = { 1: 379, 2: 443, 3: 507, 4: 571 };
+      const standardPlatformTrackYs = { 1: 379, 2: 443, 3: 507, 4: 571 };
+      const levelFivePlatformTrackYs = { 1: 367, 2: 414, 3: 461, 4: 508, 5: 555, 6: 602 };
       const initialTrains = [
         { id: "204", name: "Express 204", trainType: "express", route: "Westfield → Central", destination: "Westfield", platform: 1, arrivalTime: "09:44", departureTime: "09:49", status: "scheduled", color: "#5e9ae1", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting arrival slot", trainCarriages: 3 },
         { id: "118", name: "Local 118", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 2, arrivalTime: "09:38", departureTime: "09:47", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
@@ -916,9 +939,22 @@
         Object.assign({}, levelThreeTrains[6], { arrivalTime: "12:20", departureTime: "12:28", requiredRoute: "branch", detail: "Waiting in the queue" }),
         Object.assign({}, levelThreeTrains[7], { arrivalTime: "12:20", departureTime: "12:30", requiredRoute: "freight", detail: "Waiting in the queue" })
       ];
+      const levelFiveTrains = [
+        { id: "619", name: "Freight 619", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "12:40", departureTime: "12:53", deadlineTime: "13:15", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Ready for Freight loop", trainCarriages: 4, requiredRoute: "freight" },
+        { id: "412", name: "Express 412", trainType: "express", route: "Westmere → Central", destination: "Westmere", platform: 2, arrivalTime: "12:42", departureTime: "12:50", deadlineTime: "13:06", status: "platform", color: "#5e9ae1", x: 670, direction: 1, service: "Intercity express", detail: "Boarding for Main line", trainCarriages: 3, requiredRoute: "mainline" },
+        { id: "228", name: "Local 228", trainType: "local", route: "Central → Lakeside", destination: "Lakeside", platform: 3, arrivalTime: "12:43", departureTime: "12:54", deadlineTime: "13:18", status: "platform", color: "#63c4aa", x: 670, direction: 1, service: "Regional local", detail: "Boarding for Lake branch", trainCarriages: 2, requiredRoute: "branch" },
+        { id: "305", name: "Express 305", trainType: "express", route: "Eastgate → Central", destination: "Eastgate", platform: 4, arrivalTime: "12:47", departureTime: "12:56", deadlineTime: "13:12", status: "scheduled", color: "#a481d6", x: 180, direction: 1, service: "Intercity express", detail: "Awaiting Platform 4", trainCarriages: 3, requiredRoute: "branch" },
+        { id: "741", name: "Regional 741", trainType: "local", route: "Maple Junction → Central", destination: "Maple Junction", platform: 1, arrivalTime: "12:49", departureTime: "13:02", deadlineTime: "13:28", status: "scheduled", color: "#53adbd", x: 180, direction: 1, service: "Intercity regional", detail: "Waiting for North spur", trainCarriages: 2, requiredRoute: "north" },
+        { id: "536", name: "Commuter 536", trainType: "local", route: "Rivermouth → Central", destination: "Rivermouth", platform: 5, arrivalTime: "12:49", departureTime: "13:04", deadlineTime: "13:31", status: "scheduled", color: "#dc7a8a", x: 180, direction: 1, service: "Commuter service", detail: "Waiting for East connector", trainCarriages: 2, requiredRoute: "east" },
+        { id: "883", name: "Rapid 883", trainType: "express", route: "Central → Harbor", destination: "Harbor", platform: 6, arrivalTime: "12:54", departureTime: "13:02", deadlineTime: "13:21", status: "scheduled", color: "#e0a35f", x: 180, direction: 1, service: "Rapid service", detail: "Waiting for Harbor line", trainCarriages: 3, requiredRoute: "harbor" },
+        { id: "194", name: "Local 194", trainType: "local", route: "Central → Hillcrest", destination: "Hillcrest", platform: 4, arrivalTime: "12:56", departureTime: "13:05", deadlineTime: "13:36", status: "scheduled", color: "#8bb66e", x: 180, direction: 1, service: "Regional local", detail: "Waiting for Main line", trainCarriages: 2, requiredRoute: "mainline" },
+        { id: "742", name: "Freight 742", trainType: "freight", route: "North Yard → South Port", destination: "South Port", platform: 2, arrivalTime: "13:00", departureTime: "13:10", deadlineTime: "13:48", status: "scheduled", color: "#d18c56", x: 180, direction: 1, service: "Freight service", detail: "Waiting for Freight loop", trainCarriages: 4, requiredRoute: "freight" },
+        { id: "901", name: "Express 901", trainType: "express", route: "Central → Pine Ridge", destination: "Pine Ridge", platform: 3, arrivalTime: "13:03", departureTime: "13:13", deadlineTime: "13:42", status: "scheduled", color: "#9b84df", x: 180, direction: 1, service: "Intercity express", detail: "Waiting for Lake branch", trainCarriages: 3, requiredRoute: "branch" }
+      ];
       const trains = initialTrains.map((train) =>
         Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train));
       const levelDuration = 180;
+      const levelFiveDuration = 240;
       const levelThreeAccuracyWindowSeconds = 120;
       const levelThreeAccuracyBonus = 100;
       const switchOperationLimit = 10;
@@ -929,7 +965,7 @@
       let currentLevel = 1;
       let selectedId = trains[0].id;
       let selectedRoute = "mainline";
-      const signalSwitches = { 1: false, 2: false, 3: false, 4: false };
+      const signalSwitches = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false };
       let platformRoute = null;
       let crossingClosed = false;
       let crossingAnimationStart = 0;
@@ -946,6 +982,7 @@
       let switchOperationsRemaining = switchOperationLimit;
       let completedSchedules = 0;
       let accurateSchedules = 0;
+      let onTimeDepartures = 0;
       let gameState = "playing";
       let levelTwoUnlocked = false;
       let levelThreeUnlocked = false;
@@ -977,7 +1014,7 @@
       const safeGap = 28;
       const arrivalStop = 560;
       const gameSecondsPerRealSecond = 60;
-      const routeNames = { mainline: "Main line", branch: "Lake branch", freight: "Freight loop" };
+      const routeNames = { mainline: "Main line", branch: "Lake branch", freight: "Freight loop", north: "North spur", east: "East connector", harbor: "Harbor line" };
       const emergencyManagementBonus = 150;
       const weatherProfiles = {
         clear: {
@@ -1002,9 +1039,9 @@
       };
       const weatherTypes = ["rain", "fog", "night"];
       const emergencyTypeLabels = { signal: "Signal failure", platform: "Platform blockage", track: "Track closure" };
-      const routeShortNames = { mainline: "MAIN", branch: "BRANCH", freight: "FREIGHT" };
-      const routeOffsets = { mainline: 0, branch: -20, freight: 20 };
-      const routeColors = { mainline: "#78d4b0", branch: "#8ec2ff", freight: "#ffc96d" };
+      const routeShortNames = { mainline: "MAIN", branch: "BRANCH", freight: "FREIGHT", north: "NORTH", east: "EAST", harbor: "HARBOR" };
+      const routeOffsets = { mainline: 0, branch: -20, freight: 20, north: -40, east: 40, harbor: 10 };
+      const routeColors = { mainline: "#78d4b0", branch: "#8ec2ff", freight: "#ffc96d", north: "#ee9e9a", east: "#c5a1ff", harbor: "#a8d778" };
       const routeButtons = Array.from(document.querySelectorAll(".route-choice"));
 
       function trainIcon() {
@@ -1019,15 +1056,16 @@
           button.className = "train-row" + (train.id === selectedId ? " selected" : "");
           button.setAttribute("aria-pressed", String(train.id === selectedId));
           const trainClass = trainClasses[train.trainType];
-          const routeText = currentLevel === 2 || currentLevel === 4
+          const routeText = currentLevel === 2 || currentLevel === 4 || currentLevel === 5
             ? '<span>' + routeShortNames[trainRoute(train)] +
               (train.reroutedRoute ? " · DIV" : "") + '</span>' : "";
           const platformText = train.status === "scheduled" && !train.platformAssigned ? "P?" : "P" + train.platform;
+          const deadlineText = currentLevel === 5 ? "<span>BY " + train.deadlineTime + "</span>" : "";
           const priorityChip = '<span class="priority-chip priority-' + train.trainType + '">' +
             trainClass.shortLabel + ' · ' + trainClass.priorityName + '</span>';
           button.innerHTML = '<span class="train-icon" style="color:' + train.color + '">' + trainIcon() + '</span>' +
             '<span class="train-copy"><span class="train-name">' + train.name + priorityChip + '</span><span class="train-route">' + train.route + '</span>' +
-            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span><span>' + platformText + '</span><span>STOP ' + trainClass.dwellMinutes + ' MIN</span>' + routeText + '</span></span>' +
+            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span>' + deadlineText + '<span>' + platformText + '</span><span>STOP ' + trainClass.dwellMinutes + ' MIN</span>' + routeText + '</span></span>' +
             '<span class="train-side"><span class="status ' + statusClass[train.status] + '">' + statusText[train.status] + '</span></span>';
           button.addEventListener("click", () => {
             markGuideStep("select");
@@ -1057,11 +1095,15 @@
           trainClass.priorityName + " · " + trainClass.dwellMinutes + " min stop";
         document.getElementById("detail-service").textContent = train.service;
         const requiredRoute = document.getElementById("required-route-detail");
-        requiredRoute.hidden = currentLevel !== 2 && currentLevel !== 4;
-        if (currentLevel === 2 || currentLevel === 4) {
+        requiredRoute.hidden = currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5;
+        if (currentLevel === 2 || currentLevel === 4 || currentLevel === 5) {
           document.getElementById("detail-required-route").textContent = train.reroutedRoute
             ? routeNames[train.requiredRoute] + " → " + routeNames[train.reroutedRoute] + " (diverted)"
             : routeNames[train.requiredRoute];
+        }
+        document.getElementById("deadline-detail").hidden = currentLevel !== 5;
+        if (currentLevel === 5) {
+          document.getElementById("detail-deadline").textContent = deadlineStatus(train);
         }
         renderList();
         queueList.querySelectorAll(".queue-item").forEach((button) => {
@@ -1104,6 +1146,16 @@
         const hours = String(Math.floor(total / 3600)).padStart(2, "0");
         const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
         return hours + ":" + minutes;
+      }
+
+      function deadlineStatus(train) {
+        const deadline = secondsAt(train.deadlineTime);
+        if (Number.isFinite(train.departureDispatchedAt)) {
+          return train.deadlineTime + (train.departureDispatchedAt <= deadline ? " · met" : " · missed");
+        }
+        return train.deadlineTime + (elapsed > deadline
+          ? " · missed"
+          : " · " + Math.max(0, Math.ceil((deadline - elapsed) / 60)) + " min left");
       }
 
       function randomInteger(minimum, maximum) {
@@ -1362,7 +1414,12 @@
         return trains.find((other) => {
           if (other.id === train.id || (other.status !== "platform" && other.status !== "ready")) return false;
           if (currentLevel === 3 && other.platform !== train.platform) return false;
-          if (trainClasses[other.trainType].priority >= trainPriority ||
+          if (currentLevel === 5) {
+            const otherDeadline = secondsAt(other.deadlineTime);
+            const trainDeadline = secondsAt(train.deadlineTime);
+            if (otherDeadline > trainDeadline ||
+              (otherDeadline === trainDeadline && trainClasses[other.trainType].priority >= trainPriority)) return false;
+          } else if (trainClasses[other.trainType].priority >= trainPriority ||
             secondsAt(other.departureTime) > scheduledDeparture) return false;
           return elapsed >= earliestDepartureAt(other) &&
             elapsed >= secondsAt(other.departureTime) &&
@@ -1398,7 +1455,7 @@
       }
 
       function routeMatches(train) {
-        return (currentLevel !== 2 && currentLevel !== 4) || trainRoute(train) === selectedRoute;
+        return (currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) || trainRoute(train) === selectedRoute;
       }
 
       function isSignalSectionClear(platform) {
@@ -1421,7 +1478,7 @@
       function movementSwitchIssue(train) {
         const disruption = emergencyIssue(train);
         if (disruption) return disruption;
-        if ((currentLevel === 2 || currentLevel === 4) && !routeMatches(train)) {
+        if ((currentLevel === 2 || currentLevel === 4 || currentLevel === 5) && !routeMatches(train)) {
           return train.name + " requires " + routeNames[trainRoute(train)] + ". Set the track switch before movement.";
         }
         return environmentalSwitchIssue(train);
@@ -1456,7 +1513,7 @@
       }
 
       function setSwitchRoute(route) {
-        if (gameState !== "playing" || (currentLevel !== 2 && currentLevel !== 4) ||
+        if (gameState !== "playing" || (currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) ||
           !Object.prototype.hasOwnProperty.call(routeNames, route) || emergencyAffectsRoute(route)) return;
         const train = trains.find((item) => item.id === selectedId);
         const moving = movingTrain();
@@ -1566,6 +1623,11 @@
       function updateControls() {
         const train = trains.find((item) => item.id === selectedId);
         if (!train) return;
+        if (currentLevel === 5) {
+          const deadlineDetail = document.getElementById("detail-deadline");
+          const deadlineText = deadlineStatus(train);
+          if (deadlineDetail.textContent !== deadlineText) deadlineDetail.textContent = deadlineText;
+        }
         const active = gameState === "playing";
         const moving = movingTrain();
         const movementBlocker = movementBlockingTrain(train);
@@ -1614,13 +1676,16 @@
 
         arrivalButton.disabled = !canRequestArrival(train);
         dispatchButton.disabled = !canDispatch(train);
-        document.getElementById("route-switch-panel").hidden = currentLevel !== 2 && currentLevel !== 4;
+        document.getElementById("route-switch-panel").hidden = currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5;
         const heldTrainReroute = Boolean(train && moving && moving.id === train.id &&
           train.status === "holding" && train.holdReason === "route" && canRerouteTrain(train));
         routeButtons.forEach((button) => {
           const route = button.dataset.route;
+          button.hidden = currentLevel === 5
+            ? !["mainline", "branch", "freight", "north", "east", "harbor"].includes(route)
+            : !["mainline", "branch", "freight"].includes(route);
           const closed = currentLevel === 4 && emergencyAffectsRoute(route);
-          button.disabled = !active || (currentLevel !== 2 && currentLevel !== 4) ||
+          button.disabled = !active || (currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) ||
             (Boolean(moving) && !heldTrainReroute) || budgetEmpty || Boolean(closed);
           button.setAttribute("aria-pressed", String(route === selectedRoute));
           button.classList.toggle("closed", Boolean(closed));
@@ -1631,7 +1696,7 @@
           (currentLevel === 4 && emergencyAffectsRoute(selectedRoute)
             ? " · CLOSED" : (train && train.reroutedRoute === selectedRoute ? " · DIVERSION" : ""));
         const routeHint = document.getElementById("route-switch-hint");
-        if (currentLevel === 2 || currentLevel === 4) {
+        if (currentLevel === 2 || currentLevel === 4 || currentLevel === 5) {
           if (moving) {
             if (heldTrainReroute) {
               const trackClosure = trackClosureForTrain(moving);
@@ -1667,8 +1732,15 @@
         }
         platformButtons.forEach((button) => {
           const platform = Number(button.dataset.platform);
+          button.hidden = !platformNumbers.includes(platform);
           button.disabled = !active || train.status !== "scheduled" || !platformIsAvailable(train, platform);
           button.setAttribute("aria-pressed", String(train.platformAssigned && train.platform === platform));
+        });
+        signalSwitchButtons.forEach((button) => {
+          button.hidden = !platformNumbers.includes(Number(button.dataset.signalPlatform));
+        });
+        platformRouteButtons.forEach((button) => {
+          button.hidden = !platformNumbers.includes(Number(button.dataset.platformRoute));
         });
         emergencyRetimeButton.hidden = !active || !canRetimeForEmergency(train);
         emergencyRetimeButton.disabled = !active || paused;
@@ -1756,13 +1828,23 @@
           const trainClass = trainClasses[train.trainType];
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Prioritize " + blockerClass.shortLabel;
-          controlMessage.textContent = priorityBlocker.name + " (" + blockerClass.priorityName +
-            " priority) is ready; dispatch it before " + train.name + " (" +
-            trainClass.priorityName + " priority).";
+          controlMessage.textContent = currentLevel === 5
+            ? priorityBlocker.name + " has the earlier departure deadline (" +
+              priorityBlocker.deadlineTime + "); dispatch it before " + train.name +
+              ". Service priority breaks deadline ties."
+            : priorityBlocker.name + " (" + blockerClass.priorityName +
+              " priority) is ready; dispatch it before " + train.name + " (" +
+              trainClass.priorityName + " priority).";
         } else {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Dispatch train";
           controlMessage.textContent = train.detail + " · Departure slot and signal are clear.";
+        }
+        if (currentLevel === 5 && (train.status === "platform" || train.status === "ready") &&
+          elapsed > secondsAt(train.deadlineTime) && !trainAhead(train) && !priorityBlocker) {
+          dispatchButton.textContent = "Dispatch late";
+          controlMessage.textContent = "Departure deadline " + train.deadlineTime +
+            " missed. Dispatch when the route is clear; late departure costs 100 points.";
         }
         if (currentLevel === 3 && moving && moving.platform !== train.platform && !movementBlocker) {
           controlMessage.textContent += " Parallel movement on Platform " + train.platform + " is allowed.";
@@ -1795,6 +1877,10 @@
               ? (occupant.status === "approaching" ? "ARRIVING · " : occupant.status === "departing" ? "DEPARTING · " : "OCCUPIED · ") + occupant.id
               : "AVAILABLE");
         });
+        [5, 6].forEach((platform) => {
+          document.querySelector('[data-signal-status="' + platform + '"]').hidden =
+            !platformNumbers.includes(platform);
+        });
         const westClear = isSignalClear(1);
         const westSignalFailure = currentLevel === 4 ? emergencyForPlatform(1, "signal") : null;
         const westPlatformBlock = currentLevel === 4 ? emergencyForPlatform(1, "platform") : null;
@@ -1820,8 +1906,8 @@
           .sort((a, b) => a.time - b.time ||
             trainClasses[a.train.trainType].priority - trainClasses[b.train.trainType].priority ||
             a.train.id.localeCompare(b.train.id));
-        queuePanel.hidden = currentLevel !== 3 && currentLevel !== 4;
-        if (currentLevel === 3 || currentLevel === 4) {
+        queuePanel.hidden = currentLevel !== 3 && currentLevel !== 4 && currentLevel !== 5;
+        if (currentLevel === 3 || currentLevel === 4 || currentLevel === 5) {
           const signature = upcomingEvents.map((event) =>
             [event.train.id, event.timeLabel, event.arriving, event.train.status, event.train.platform, event.train.platformAssigned,
               trainRoute(event.train),
@@ -1866,6 +1952,7 @@
               details.textContent = event.train.destination + " · " + platformDescription + " · " +
                 trainClass.priorityName + " priority · stop " +
                 trainClass.dwellMinutes + "m · " + status +
+                (currentLevel === 5 ? " · BY " + event.train.deadlineTime : "") +
                 (event.train.reroutedRoute ? " · diverted via " + routeNames[event.train.reroutedRoute] : "") +
                 (disruption ? " · ALERT" : "");
               service.append(title, details);
@@ -1897,7 +1984,8 @@
           ? "From " + train.route.split(" → ")[0] + " · scheduled " + train.arrivalTime +
             " · " + trainClass.dwellMinutes + " min stop"
           : train.route.split(" → ")[1] + " · scheduled " + train.departureTime +
-            " · " + trainClass.priorityName + " priority";
+          " · " + trainClass.priorityName + " priority" +
+          (currentLevel === 5 ? " · deadline " + train.deadlineTime : "");
         document.getElementById("next-event-time").textContent = upcoming.arriving ? train.arrivalTime : train.departureTime;
         document.getElementById("next-event-title").textContent = title;
         document.getElementById("next-event-description").textContent = train.reroutedRoute
@@ -1918,16 +2006,21 @@
         accuracyCounter.textContent = accurateSchedules + " / " + requiredSchedules;
         emergencyMetric.hidden = currentLevel !== 4;
         emergencyCounter.textContent = emergencyEventsCleared + " / 3";
+        const deadlineMetric = document.getElementById("deadline-metric");
+        deadlineMetric.hidden = currentLevel !== 5;
+        document.getElementById("deadline-counter").textContent = onTimeDepartures + " / " + requiredSchedules;
         switchOperationsNode.textContent = switchOperationsRemaining + " / " + switchOperationLimit;
         switchOperationsMetric.hidden = currentLevel !== 2;
         switchOperationsMetric.classList.toggle("low", currentLevel === 2 && switchOperationsRemaining <= 2);
         document.getElementById("mission-hud").classList.toggle("level-two", currentLevel === 2);
         document.getElementById("mission-hud").classList.toggle("level-three", currentLevel === 3);
         document.getElementById("mission-hud").classList.toggle("level-four", currentLevel === 4);
+        document.getElementById("mission-hud").classList.toggle("level-five", currentLevel === 5);
         document.getElementById("mission-hud").setAttribute("aria-label",
           currentLevel === 2 ? "Level 2 resources and progress" :
             (currentLevel === 3 ? "Level 3 accuracy, queue and progress" :
-              (currentLevel === 4 ? "Level 4 emergencies and progress" : "Level 1 progress")));
+              (currentLevel === 4 ? "Level 4 emergencies and progress" :
+                (currentLevel === 5 ? "Level 5 deadline and progress" : "Level 1 progress"))));
         const levelFourButton = document.getElementById("level-four-button");
         levelFourButton.hidden = !levelFourUnlocked;
         levelFourButton.disabled = currentLevel === 4 || !levelFourUnlocked;
@@ -1935,50 +2028,67 @@
         levelFourButton.textContent = currentLevel === 4 ? "Level 4 · Active" : "Level 4 · Unlocked";
         const levelFiveButton = document.getElementById("level-five-button");
         levelFiveButton.hidden = !levelFiveUnlocked;
-        levelFiveButton.disabled = !levelFiveUnlocked;
-        levelFiveButton.classList.toggle("unlocked", levelFiveUnlocked);
-        levelFiveButton.textContent = levelFiveUnlocked ? "Level 5 · Unlocked" : "Level 5 · Locked";
+        levelFiveButton.disabled = currentLevel === 5 || !levelFiveUnlocked;
+        levelFiveButton.classList.toggle("unlocked", levelFiveUnlocked && currentLevel !== 5);
+        levelFiveButton.textContent = currentLevel === 5 ? "Level 5 · Active" : "Level 5 · Unlocked";
       }
 
       function updateTutorial() {
         const levelThree = currentLevel === 3;
         const levelFour = currentLevel === 4;
-        const routeRequired = currentLevel === 2 || levelFour;
-        const advancedQueue = levelThree || levelFour;
+        const levelFive = currentLevel === 5;
+        const routeRequired = currentLevel === 2 || levelFour || levelFive;
+        const advancedQueue = levelThree || levelFour || levelFive;
         const steps = routeRequired
           ? ["select", "platform", "safety", "route", "arrival", "departure"]
           : ["select", "platform", "safety", "arrival", "departure"];
         const copy = {
-          select: advancedQueue ? "Check the upcoming queue and active alerts, then select a train." : "Start by selecting a train in the schedule.",
+          select: levelFive
+            ? "Compare the service priorities and departure deadlines in the timetable."
+            : (advancedQueue ? "Check the upcoming queue and active alerts, then select a train." : "Start by selecting a train in the schedule."),
           platform: "For an arrival, assign a platform that is not occupied.",
           safety: levelThree
             ? "Clear each platform signal and close the crossing. Separate platforms can move in parallel."
             : (levelFour
               ? "Check for signal or platform alerts before clearing signals and closing the crossing."
-              : "Clear its signal, align the platform route, and close the crossing."),
-          route: levelFour
+              : (levelFive
+                ? "Check route alignment and platform occupancy, clear its signal, and close the crossing."
+                : "Clear its signal, align the platform route, and close the crossing.")),
+          route: levelFive
+            ? "Route the train through the correct interlocking: Main, Lake, Freight, North, East, or Harbor."
+            : (levelFour
             ? "Align the selected train's route. If it is closed, divert the train to an open track or wait."
-            : "Align the switch with the selected train's required route.",
+            : "Align the switch with the selected train's required route."),
           arrival: "Request an arrival only when its scheduled time and platform are clear.",
-          departure: levelFour
+          departure: levelFive
+            ? "Protect the earliest deadline first; priority breaks ties. Dispatch by its deadline for a bonus."
+            : (levelFour
             ? "Reroute a train to an open track or wait for its route to reopen. Dispatch only when the full route is clear."
-            : "Wait for the departure slot and make sure no train is ahead.",
-          complete: levelFour
+            : "Wait for the departure slot and make sure no train is ahead."),
+          complete: levelFive
+            ? "All safety steps covered. Complete all 10 services and meet as many departure deadlines as possible."
+            : (levelFour
             ? "All safety steps covered. Finish every scheduled train and manage active emergencies."
-            : "All safety steps covered. Finish every scheduled train to win Level " + currentLevel + "."
+            : "All safety steps covered. Finish every scheduled train to win Level " + currentLevel + ".")
         };
         const routeStep = document.getElementById("guide-route");
         const guideSteps = document.getElementById("guide-steps");
         document.getElementById("level-two-rules").hidden = currentLevel !== 2;
         document.getElementById("level-three-rules").hidden = !levelThree;
         document.getElementById("level-four-rules").hidden = !levelFour;
+        document.getElementById("level-five-rules").hidden = !levelFive;
+        document.getElementById("priority-rules-note").textContent = levelFive
+          ? "Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). Level 5 departure deadlines take precedence; service priority breaks deadline ties. Every train must complete its minimum stop."
+          : "Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.";
         routeStep.hidden = !routeRequired;
         guideSteps.classList.toggle("level-two", routeRequired);
-        document.getElementById("guide-heading").textContent = levelThree
+        document.getElementById("guide-heading").textContent = levelFive
+          ? "Level 5 guide · Interlocking timetable"
+          : (levelThree
           ? "Level 3 guide · Rush-hour queue"
           : (levelFour
             ? "Level 4 guide · Emergency response"
-            : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements"));
+            : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements")));
         const stepNumbers = routeRequired
           ? { select: 1, platform: 2, safety: 3, route: 4, arrival: 5, departure: 6 }
           : { select: 1, platform: 2, safety: 3, arrival: 4, departure: 5 };
@@ -2047,6 +2157,9 @@
             emergencyEventsCleared + "/3 · Response bonus: +" + emergencyBonusPoints +
             " · Time bonus: +" + timeBonus + ". Level 5 unlocked!";
           updateHud();
+        } else if (won && currentLevel === 5) {
+          scoreBreakdown = " On-time departures: " + onTimeDepartures + "/" +
+            requiredSchedules + " · Deadline bonuses and late penalties are included in the score.";
         }
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
@@ -2055,12 +2168,13 @@
           ? "All " + requiredSchedules + " scheduled trains reached their destinations safely." + scoreBreakdown
           : ((reason ? reason + " " : "") + "You scheduled " + completedSchedules + " of " + requiredSchedules + " trains. Try again and watch the clock.");
         document.getElementById("result-score").textContent = "Final score: " + levelScore;
-        document.getElementById("continue-level").hidden = !won;
+        document.getElementById("continue-level").hidden = !won || currentLevel === 5;
         document.getElementById("retry-level").textContent = "Replay Level " + currentLevel;
         if (won) {
           document.getElementById("continue-level").textContent = currentLevel === 1
             ? "Start Level 2"
-            : (currentLevel === 2 ? "Start Level 3" : (currentLevel === 3 ? "Start Level 4" : "Replay Level 4"));
+            : (currentLevel === 2 ? "Start Level 3" : (currentLevel === 3
+              ? "Start Level 4" : (currentLevel === 4 ? "Start Level 5" : "Replay Level 5")));
           if (currentLevel === 1) {
             levelTwoUnlocked = true;
             const levelButton = document.getElementById("level-two-button");
@@ -2336,8 +2450,10 @@
       }
 
       function drawSwitchyard(timestamp) {
-        if (currentLevel !== 2 && currentLevel !== 4) return;
-        const routes = ["mainline", "branch", "freight"];
+        if (currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) return;
+        const routes = currentLevel === 5
+          ? ["mainline", "branch", "freight", "north", "east", "harbor"]
+          : ["mainline", "branch", "freight"];
         const activeColor = routeColors[selectedRoute];
         const bladeOffset = switchOffsetAt(timestamp);
         platformNumbers.forEach((platform) => {
@@ -2387,7 +2503,7 @@
         const baseY = platformTrackYs[train.platform] || platformTrackYs[1];
         const departing = train.status === "departing" ||
           (train.status === "holding" && train.resumeStatus === "departing");
-        if ((currentLevel !== 2 && currentLevel !== 4) || !departing || train.x <= 1036) return baseY;
+        if ((currentLevel !== 2 && currentLevel !== 4 && currentLevel !== 5) || !departing || train.x <= 1036) return baseY;
         const progress = Math.max(0, Math.min(1, (train.x - 1036) / 160));
         return baseY + routeOffsets[trainRoute(train)] * progress;
       }
@@ -2541,9 +2657,9 @@
 
         drawWeatherEffects(timestamp);
         ctx.fillStyle = "rgba(238,232,205,.2)";
-        ctx.fillRect(0, 599, W, 21);
-        text("CENTRAL STATION", 24, 610, 9, "rgba(255,255,255,.73)", 700);
-        text(paused ? "SIMULATION PAUSED" : (fast ? "SIMULATION 2×" : "SIMULATION 1×"), W - 24, 610, 9, "rgba(255,255,255,.73)", 700, "right");
+        ctx.fillRect(0, H - 21, W, 21);
+        text("CENTRAL STATION", 24, H - 10, 9, "rgba(255,255,255,.73)", 700);
+        text(paused ? "SIMULATION PAUSED" : (fast ? "SIMULATION 2×" : "SIMULATION 1×"), W - 24, H - 10, 9, "rgba(255,255,255,.73)", 700, "right");
 
       }
 
@@ -2619,8 +2735,14 @@
       }
 
       function resetLevel() {
-        const source = currentLevel === 4 ? levelFourTrains :
-          (currentLevel === 3 ? levelThreeTrains : (currentLevel === 2 ? levelTwoTrains : initialTrains));
+        platformNumbers = currentLevel === 5 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4];
+        platformTrackYs = currentLevel === 5 ? levelFivePlatformTrackYs : standardPlatformTrackYs;
+        document.getElementById("platform-count-tag").textContent = platformNumbers.length + " platforms";
+        canvas.setAttribute("aria-label", "Illustrated railway station with " + platformNumbers.length +
+          " platforms, interlocking track signals, route switches, crossing gates, and moving trains");
+        const source = currentLevel === 5 ? levelFiveTrains :
+          (currentLevel === 4 ? levelFourTrains :
+            (currentLevel === 3 ? levelThreeTrains : (currentLevel === 2 ? levelTwoTrains : initialTrains)));
         trains.splice(0, trains.length, ...source.map((train) =>
           Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train)));
         requiredSchedules = source.length;
@@ -2638,18 +2760,21 @@
         switchAnimationStart = performance.now();
         paused = false;
         fast = false;
-        elapsed = currentLevel === 4
+        elapsed = currentLevel === 5
+          ? 12 * 3600 + 45 * 60
+          : (currentLevel === 4
           ? 11 * 3600 + 49 * 60
           : (currentLevel === 3
             ? 10 * 3600 + 55 * 60
-            : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60));
+            : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60)));
         resetWeatherCondition();
         resetEmergencySystem();
-        levelTimeRemaining = levelDuration;
+        levelTimeRemaining = currentLevel === 5 ? levelFiveDuration : levelDuration;
         levelScore = 0;
         switchOperationsRemaining = switchOperationLimit;
         completedSchedules = 0;
         accurateSchedules = 0;
+        onTimeDepartures = 0;
         gameState = "playing";
         guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
         lastTime = performance.now();
@@ -2662,14 +2787,18 @@
         speedButton.setAttribute("aria-pressed", "false");
         speedButton.setAttribute("aria-label", "Set simulation speed to two times");
         document.getElementById("level-number").textContent = "L" + currentLevel;
-        document.getElementById("level-title").textContent = currentLevel === 4
-          ? "Disruption shift"
-          : (currentLevel === 3 ? "Rush hour" : (currentLevel === 2 ? "Switchyard" : "First shift"));
-        document.getElementById("level-subtitle").textContent = currentLevel === 4
-          ? "Emergency response · 8 services"
-          : (currentLevel === 3
-            ? "Overlapping arrivals · 8 services"
-            : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training"));
+        document.getElementById("level-title").textContent = currentLevel === 5
+          ? "Interlocking rush"
+          : (currentLevel === 4
+            ? "Disruption shift"
+            : (currentLevel === 3 ? "Rush hour" : (currentLevel === 2 ? "Switchyard" : "First shift")));
+        document.getElementById("level-subtitle").textContent = currentLevel === 5
+          ? "Six platforms · 10 deadline services"
+          : (currentLevel === 4
+            ? "Emergency response · 8 services"
+            : (currentLevel === 3
+              ? "Overlapping arrivals · 8 services"
+              : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training")));
         const levelButton = document.getElementById("level-two-button");
         levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
         levelButton.classList.toggle("unlocked", levelTwoUnlocked);
@@ -2684,6 +2813,11 @@
         levelFourButton.disabled = currentLevel === 4 || !levelFourUnlocked;
         levelFourButton.classList.toggle("unlocked", levelFourUnlocked && currentLevel !== 4);
         levelFourButton.textContent = currentLevel === 4 ? "Level 4 · Active" : "Level 4 · Unlocked";
+        const levelFiveButton = document.getElementById("level-five-button");
+        levelFiveButton.hidden = !levelFiveUnlocked;
+        levelFiveButton.disabled = currentLevel === 5 || !levelFiveUnlocked;
+        levelFiveButton.classList.toggle("unlocked", levelFiveUnlocked && currentLevel !== 5);
+        levelFiveButton.textContent = currentLevel === 5 ? "Level 5 · Active" : "Level 5 · Unlocked";
         renderList();
         updateWeatherIndicators();
         selectTrain(selectedId);
@@ -2706,6 +2840,12 @@
       function startLevelFour() {
         if (!levelFourUnlocked) return;
         currentLevel = 4;
+        resetLevel();
+      }
+
+      function startLevelFive() {
+        if (!levelFiveUnlocked) return;
+        currentLevel = 5;
         resetLevel();
       }
 
@@ -2766,8 +2906,22 @@
           return;
         }
         train.departureDispatchedAt = elapsed;
+        const metDeadline = currentLevel !== 5 || elapsed <= secondsAt(train.deadlineTime);
+        if (currentLevel === 5 && !train.deadlineScored) {
+          train.deadlineScored = true;
+          if (metDeadline) {
+            onTimeDepartures += 1;
+            levelScore += 50;
+          } else {
+            levelScore -= 100;
+          }
+          updateHud();
+        }
         setTrainState(train, "departing", "Departing toward east exit");
-        showToast(train.name + " dispatched from Platform " + train.platform);
+        showToast(currentLevel === 5
+          ? train.name + (metDeadline ? " departed by deadline · +50 points." : " departed late · −100 points.")
+          : train.name + " dispatched from Platform " + train.platform,
+          currentLevel === 5 && !metDeadline);
       });
 
       pauseButton.addEventListener("click", () => {
@@ -2809,6 +2963,7 @@
         if (currentLevel === 1) startLevelTwo();
         else if (currentLevel === 2) startLevelThree();
         else if (currentLevel === 3) startLevelFour();
+        else if (currentLevel === 4) startLevelFive();
         else resetLevel();
       });
       document.getElementById("level-two-button").addEventListener("click", () => {
@@ -2821,7 +2976,7 @@
         if (levelFourUnlocked && currentLevel !== 4) startLevelFour();
       });
       document.getElementById("level-five-button").addEventListener("click", () => {
-        if (levelFiveUnlocked) showToast("Level 5 unlocked. Replay Level 4 or continue from the new challenge later.", false);
+        if (levelFiveUnlocked && currentLevel !== 5) startLevelFive();
       });
 
       renderList();
