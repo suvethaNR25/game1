@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b2c">
+  <title>Platform 8 — Signal Control</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #edf4ff;
+      --muted: #91a1b9;
+      --panel: #172338;
+      --panel-soft: #1d2b42;
+      --line: rgba(189, 209, 236, .12);
+      --mint: #72e0ba;
+      --amber: #ffc96d;
+      --blue: #79baff;
+      --red: #ff7b78;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 48% -15%, rgba(65, 103, 151, .25), transparent 55%),
+        #101a2a;
+      color: var(--ink);
+      font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .app-shell {
+      width: min(1540px, 100%);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 22px clamp(14px, 2.8vw, 40px) 28px;
+    }
+
+    .topbar, .brand, .top-actions, .panel-heading, .schedule-title, .schedule-meta,
+    .train-row, .station-footer, .legend, .control-row, .time-readout {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar { justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .brand { gap: 13px; }
+
+    .brand-mark {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 1px solid rgba(114, 224, 186, .28);
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(114, 224, 186, .19), rgba(114, 224, 186, .04));
+      color: var(--mint);
+      box-shadow: inset 0 1px rgba(255,255,255,.07);
+    }
+
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 720; letter-spacing: -.025em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { gap: 10px; }
+
+    .service-chip, .icon-button, .speed-button, .primary-button, .secondary-button {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(255,255,255,.035);
+    }
+
+    .service-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      color: #b6c4d9;
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .075em;
+      text-transform: uppercase;
+    }
+
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px rgba(114,224,186,.8); }
+
+    .icon-button {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .icon-button:hover, .speed-button:hover, .secondary-button:hover { background: rgba(255,255,255,.08); }
+    .icon-button svg { width: 17px; height: 17px; color: #aab9cf; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 326px;
+      align-items: start;
+      gap: 18px;
+    }
+
+    .scene-card, .side-panel, .bottom-card {
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(23, 35, 56, .94);
+      box-shadow: 0 16px 42px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.035);
+      overflow: hidden;
+    }
+
+    .scene-topline { justify-content: space-between; padding: 16px 19px 13px; }
+    .panel-heading { justify-content: space-between; gap: 12px; }
+    .panel-heading h2, .schedule-title h2, .bottom-card h2 { margin: 0; font-size: 14px; font-weight: 690; letter-spacing: -.015em; }
+    .subtle-label { color: var(--muted); font-size: 11px; }
+
+    .scene-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .scene-tag {
+      padding: 5px 8px;
+      border: 1px solid rgba(197, 216, 240, .1);
+      border-radius: 7px;
+      color: #aebdd2;
+      font-size: 10px;
+      letter-spacing: .025em;
+    }
+
+    .canvas-wrap { position: relative; background: #b8d7dc; }
+    #station-canvas { display: block; width: 100%; aspect-ratio: 1200 / 620; cursor: crosshair; }
+    .canvas-hint {
+      position: absolute;
+      right: 12px;
+      bottom: 11px;
+      padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 7px;
+      background: rgba(16, 27, 44, .68);
+      color: rgba(255,255,255,.83);
+      font-size: 10px;
+      pointer-events: none;
+    }
+
+    .station-footer {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px 14px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .legend { flex-wrap: wrap; gap: 14px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 8px; height: 8px; border-radius: 3px; }
+    .dispatch-note { display: inline-flex; align-items: center; gap: 7px; }
+    .dispatch-note svg { width: 14px; height: 14px; color: var(--mint); }
+
+    .side-panel { padding: 17px; }
+    .schedule-title { justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .count-badge { min-width: 23px; padding: 2px 7px; border-radius: 7px; background: rgba(121,186,255,.12); color: var(--blue); text-align: center; font-size: 11px; font-weight: 700; }
+    .schedule-meta { justify-content: space-between; margin: 7px 0 14px; color: var(--muted); font-size: 11px; }
+    .clock { color: #dce7f7; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+    .train-list { display: grid; gap: 9px; }
+    .train-row {
+      position: relative;
+      width: 100%;
+      gap: 11px;
+      padding: 11px 10px;
+      border: 1px solid rgba(189,209,236,.1);
+      border-radius: 12px;
+      background: rgba(255,255,255,.025);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .train-row:hover { transform: translateY(-1px); border-color: rgba(121,186,255,.35); background: rgba(121,186,255,.055); }
+    .train-row.selected { border-color: rgba(114,224,186,.55); background: rgba(114,224,186,.075); }
+    .train-icon {
+      display: grid;
+      flex: 0 0 35px;
+      height: 35px;
+      place-items: center;
+      border-radius: 10px;
+      background: rgba(121,186,255,.11);
+      color: var(--blue);
+    }
+    .train-icon svg { width: 19px; height: 19px; }
+    .train-copy { min-width: 0; flex: 1; }
+    .train-name { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+    .train-route { margin-top: 2px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .train-side { display: grid; justify-items: end; gap: 5px; }
+    .train-time { color: #dce7f7; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 680; }
+    .status { padding: 2px 6px; border-radius: 5px; font-size: 9px; font-weight: 700; letter-spacing: .025em; }
+    .status-approaching { background: rgba(255,201,109,.13); color: var(--amber); }
+    .status-platform { background: rgba(114,224,186,.12); color: var(--mint); }
+    .status-ready { background: rgba(121,186,255,.12); color: var(--blue); }
+    .status-departed { background: rgba(189,209,236,.1); color: #aebdd2; }
+
+    .selected-card {
+      margin-top: 14px;
+      padding: 13px;
+      border: 1px solid rgba(189,209,236,.1);
+      border-radius: 12px;
+      background: rgba(10,18,31,.18);
+    }
+    .selected-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .selected-top strong { font-size: 12px; }
+    .selected-details { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; }
+    .detail-label { display: block; color: var(--muted); font-size: 9px; letter-spacing: .07em; text-transform: uppercase; }
+    .detail-value { display: block; margin-top: 2px; color: #dce7f7; font-size: 11px; font-weight: 630; }
+
+    .control-row { gap: 8px; margin-top: 13px; }
+    .primary-button, .secondary-button, .speed-button {
+      min-height: 37px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 680;
+      cursor: pointer;
+      transition: background .16s ease, transform .16s ease;
+    }
+    .primary-button { flex: 1; border-color: transparent; background: var(--mint); color: #10251f; }
+    .primary-button:hover { background: #8aebc9; transform: translateY(-1px); }
+    .secondary-button { padding: 0 12px; }
+    .speed-button { min-width: 51px; padding: 0 9px; color: #c2d0e3; }
+    .speed-button[aria-pressed="true"] { border-color: rgba(114,224,186,.35); background: rgba(114,224,186,.1); color: var(--mint); }
+    .message { min-height: 16px; margin: 8px 1px 0; color: var(--muted); font-size: 10px; }
+
+    .bottom-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 18px; }
+    .bottom-card { padding: 15px 18px; }
+    .bottom-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .signal-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .signal-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid rgba(189,209,236,.09);
+      border-radius: 10px;
+      background: rgba(255,255,255,.025);
+    }
+    .signal-lamp { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(114,224,186,.5); }
+    .signal-lamp.caution { background: var(--amber); box-shadow: 0 0 10px rgba(255,201,109,.4); }
+    .signal-name { overflow: hidden; color: #d4dfef; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .signal-state { color: var(--muted); font-size: 9px; }
+
+    .next-event { display: flex; align-items: center; gap: 12px; }
+    .event-time { min-width: 47px; color: var(--amber); font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 750; }
+    .event-line { width: 1px; height: 31px; background: var(--line); }
+    .event-copy strong { display: block; font-size: 11px; }
+    .event-copy span { color: var(--muted); font-size: 10px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 4;
+      padding: 10px 15px;
+      border: 1px solid rgba(114,224,186,.3);
+      border-radius: 10px;
+      background: #1d3440;
+      color: #dffff2;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      transition: opacity .2s ease, transform .2s ease;
+      pointer-events: none;
+      font-size: 12px;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 940px) {
+      .main-grid { grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; }
+      .bottom-grid { gap: 12px; }
+      .side-panel { padding: 14px; }
+      .scene-tag:nth-child(3) { display: none; }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell { padding: 15px 12px 22px; }
+      .topbar { margin-bottom: 14px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .side-panel { display: grid; grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .scene-topline { padding: 13px 14px 11px; }
+      .scene-tags { max-width: 54%; }
+      .station-footer { padding: 10px 13px 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .brand-mark { width: 38px; height: 38px; }
+      .brand h1 { font-size: 15px; }
+      .service-chip { padding: 8px 9px; font-size: 9px; }
+      .icon-button { width: 36px; height: 36px; }
+      .scene-tag { padding: 4px 6px; font-size: 9px; }
+      .scene-tags { gap: 4px; }
+      .signal-list { grid-template-columns: 1fr; }
+      .canvas-hint { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7 3.75h10a2 2 0 0 1 2 2v10.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5.75a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M8 7h8v5H8zM8 21l2-2.75m6 0L18 21M8 15h.01M16 15h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Platform 8</h1>
+          <p>Central Station · Signal Control</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="service-chip"><span class="live-dot"></span> Day service</div>
+        <button class="icon-button" id="sound-button" type="button" aria-label="Toggle ambient sound" title="Toggle ambient sound">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="main-grid" aria-label="Station control">
+      <section class="scene-card" aria-labelledby="station-heading">
+        <div class="scene-topline panel-heading">
+          <div>
+            <h2 id="station-heading">Station overview</h2>
+            <span class="subtle-label">Live track layout · click a train to inspect</span>
+          </div>
+          <div class="scene-tags" aria-label="Station conditions">
+            <span class="scene-tag">Clear weather</span>
+            <span class="scene-tag">Visibility 10 km</span>
+            <span class="scene-tag">2 platforms</span>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="station-canvas" aria-label="Illustrated railway station with two platforms, tracks, a station building, and moving trains">
+            A railway station with two platforms and two tracks.
+          </canvas>
+          <span class="canvas-hint">Select a train to view its route</span>
+        </div>
+        <div class="station-footer">
+          <div class="legend" aria-label="Map legend">
+            <span class="legend-item"><i class="legend-swatch" style="background:#5e9ae1"></i> Passenger service</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:#72e0ba"></i> Clear signal</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:#ffc96d"></i> Route point</span>
+          </div>
+          <span class="dispatch-note">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18m0-18 6 5m-6-5L6 8m6 13 6-5m-6 5-6-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Arrival west · Departure east
+          </span>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-labelledby="schedule-heading">
+        <div class="schedule-title">
+          <h2 id="schedule-heading">Train schedule</h2>
+          <span class="count-badge" id="train-count">04</span>
+        </div>
+        <div class="schedule-meta"><span>Tuesday, 14 May</span><span class="clock" id="clock">09:42:00</span></div>
+        <div class="train-list" id="train-list" aria-label="Scheduled trains"></div>
+        <section class="selected-card" aria-live="polite">
+          <div class="selected-top">
+            <strong id="detail-title">Select a train</strong>
+            <span class="status status-ready" id="detail-status">STANDBY</span>
+          </div>
+          <div class="selected-details">
+            <div><span class="detail-label">Route</span><span class="detail-value" id="detail-route">—</span></div>
+            <div><span class="detail-label">Platform</span><span class="detail-value" id="detail-platform">—</span></div>
+            <div><span class="detail-label">Destination</span><span class="detail-value" id="detail-destination">—</span></div>
+            <div><span class="detail-label">Service</span><span class="detail-value" id="detail-service">—</span></div>
+          </div>
+        </section>
+        <div class="control-row">
+          <button class="primary-button" id="dispatch-button" type="button">Dispatch train</button>
+          <button class="speed-button" id="speed-button" type="button" aria-pressed="false" aria-label="Set simulation speed to two times">1×</button>
+          <button class="secondary-button" id="pause-button" type="button" aria-pressed="false">Pause</button>
+        </div>
+        <p class="message" id="control-message" aria-live="polite">Choose a service to manage its platform.</p>
+      </aside>
+    </section>
+
+    <section class="bottom-grid" aria-label="Signals and upcoming service">
+      <section class="bottom-card">
+        <div class="bottom-heading"><h2>Signal status</h2><span class="subtle-label">All sections monitored</span></div>
+        <div class="signal-list">
+          <div class="signal-item"><i class="signal-lamp"></i><div><div class="signal-name">West approach</div><div class="signal-state">Clear to platform 1</div></div></div>
+          <div class="signal-item"><i class="signal-lamp caution"></i><div><div class="signal-name">Platform 1</div><div class="signal-state">Route setting</div></div></div>
+          <div class="signal-item"><i class="signal-lamp"></i><div><div class="signal-name">East departure</div><div class="signal-state">Clear for departure</div></div></div>
+        </div>
+      </section>
+      <section class="bottom-card">
+        <div class="bottom-heading"><h2>Next movement</h2><span class="subtle-label">Upcoming</span></div>
+        <div class="next-event">
+          <span class="event-time">09:44</span><span class="event-line"></span>
+          <div class="event-copy"><strong>Express 204 · Arrival at Platform 1</strong><span>From Westfield · 3 minutes dwell time</span></div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("station-canvas");
+      const ctx = canvas.getContext("2d");
+      const trainList = document.getElementById("train-list");
+      const clockNode = document.getElementById("clock");
+      const pauseButton = document.getElementById("pause-button");
+      const speedButton = document.getElementById("speed-button");
+      const dispatchButton = document.getElementById("dispatch-button");
+      const controlMessage = document.getElementById("control-message");
+      const toast = document.getElementById("toast");
+      const W = 1200;
+      const H = 620;
+      const trains = [
+        { id: "204", name: "Express 204", route: "Westfield → Central", destination: "Westfield", platform: 1, time: "09:44", status: "approaching", color: "#5e9ae1", x: 395, direction: 1, service: "Intercity express", detail: "Due in 2 min", trainCarriages: 3 },
+        { id: "118", name: "Local 118", route: "Central → Lakeside", destination: "Lakeside", platform: 2, time: "09:47", status: "platform", color: "#63c4aa", x: 730, direction: 1, service: "Regional local", detail: "Boarding", trainCarriages: 2 },
+        { id: "531", name: "Freight 531", route: "North Yard → South Port", destination: "South Port", platform: 1, time: "09:51", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Awaiting route", trainCarriages: 4 },
+        { id: "206", name: "Express 206", route: "Central → Eastgate", destination: "Eastgate", platform: 2, time: "09:55", status: "ready", color: "#a481d6", x: 885, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
+      ];
+
+      let selectedId = trains[0].id;
+      let paused = false;
+      let fast = false;
+      let elapsed = 9 * 3600 + 42 * 60;
+      let lastTime = performance.now();
+      let toastTimer;
+      const trainHitboxes = [];
+      const statusText = { approaching: "APPROACHING", platform: "AT PLATFORM", ready: "ON TIME", departed: "DEPARTED" };
+      const statusClass = { approaching: "status-approaching", platform: "status-platform", ready: "status-ready", departed: "status-departed" };
+
+      function trainIcon() {
+        return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 7h8v4H8zM8 14h.01M16 14h.01M8 20l2-2.5m4 0 2 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+
+      function renderList() {
+        trainList.innerHTML = "";
+        trains.forEach((train) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "train-row" + (train.id === selectedId ? " selected" : "");
+          button.setAttribute("aria-pressed", String(train.id === selectedId));
+          button.innerHTML = '<span class="train-icon" style="color:' + train.color + '">' + trainIcon() + '</span>' +
+            '<span class="train-copy"><span class="train-name">' + train.name + '</span><span class="train-route">' + train.route + '</span></span>' +
+            '<span class="train-side"><span class="train-time">' + train.time + '</span><span class="status ' + statusClass[train.status] + '">' + statusText[train.status] + '</span></span>';
+          button.addEventListener("click", () => selectTrain(train.id));
+          trainList.appendChild(button);
+        });
+        document.getElementById("train-count").textContent = String(trains.length).padStart(2, "0");
+      }
+
+      function selectTrain(id) {
+        selectedId = id;
+        const train = trains.find((item) => item.id === id);
+        if (!train) return;
+        document.getElementById("detail-title").textContent = train.name;
+        const status = document.getElementById("detail-status");
+        status.textContent = statusText[train.status];
+        status.className = "status " + statusClass[train.status];
+        document.getElementById("detail-route").textContent = train.route.replace(" → ", " to ");
+        document.getElementById("detail-platform").textContent = "Platform " + train.platform;
+        document.getElementById("detail-destination").textContent = train.destination;
+        document.getElementById("detail-service").textContent = train.service;
+        controlMessage.textContent = train.status === "departed" ? "This service has left the station." : train.detail + " · Select dispatch when ready.";
+        dispatchButton.disabled = train.status === "departed";
+        dispatchButton.textContent = train.status === "departed" ? "Departed" : "Dispatch train";
+        renderList();
+      }
+
+      function roundedRect(x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+      }
+
+      function line(x1, y1, x2, y2, color, width) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      function text(value, x, y, size, color, weight, align) {
+        ctx.font = (weight || 600) + " " + size + "px Inter, system-ui, sans-serif";
+        ctx.fillStyle = color;
+        ctx.textAlign = align || "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(value, x, y);
+      }
+
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "rgba(255,255,255,.5)";
+        ctx.beginPath();
+        ctx.ellipse(0, 10, 52, 11, 0, 0, Math.PI * 2);
+        ctx.ellipse(-23, 7, 18, 15, 0, 0, Math.PI * 2);
+        ctx.ellipse(-2, -1, 24, 21, 0, 0, Math.PI * 2);
+        ctx.ellipse(25, 7, 19, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTree(x, ground, scale, tone) {
+        ctx.save();
+        ctx.translate(x, ground);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#795e4d";
+        ctx.fillRect(-4, -27, 8, 29);
+        ctx.fillStyle = tone;
+        [[0,-50,20],[-15,-37,15],[15,-37,16],[0,-27,13]].forEach((leaf) => {
+          ctx.beginPath();
+          ctx.arc(leaf[0], leaf[1], leaf[2], 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawStationBuilding() {
+        const x = 349, y = 172, w = 497, h = 104;
+        ctx.fillStyle = "rgba(51,80,89,.13)";
+        ctx.fillRect(x - 15, y + h + 8, w + 35, 9);
+        ctx.fillStyle = "#ead8b9";
+        ctx.fillRect(x, y + 34, w, h - 34);
+        ctx.fillStyle = "#d7c09d";
+        ctx.fillRect(x, y + 66, w, h - 66);
+        ctx.fillStyle = "#657e85";
+        ctx.beginPath();
+        ctx.moveTo(x - 15, y + 38);
+        ctx.lineTo(x + 33, y);
+        ctx.lineTo(x + w - 24, y);
+        ctx.lineTo(x + w + 14, y + 38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#536b75";
+        ctx.fillRect(x + 22, y + 27, w - 44, 9);
+        ctx.fillStyle = "#f3ead6";
+        ctx.fillRect(x + 43, y + 43, w - 86, 29);
+        ctx.fillStyle = "#304955";
+        ctx.fillRect(x + 55, y + 48, w - 110, 19);
+        text("CENTRAL  ·  RAILWAY STATION", x + w / 2, y + 58, 12, "#e4ece4", 750, "center");
+        for (let i = 0; i < 7; i++) {
+          const wx = x + 17 + i * 70;
+          ctx.fillStyle = "#7697a0";
+          ctx.fillRect(wx, y + 81, 31, 24);
+          ctx.fillStyle = "rgba(229,246,236,.56)";
+          ctx.fillRect(wx + 4, y + 85, 23, 16);
+          line(wx + 15.5, y + 85, wx + 15.5, y + 101, "rgba(43,70,78,.32)", 1);
+        }
+        ctx.fillStyle = "#627a7c";
+        ctx.fillRect(x + w / 2 - 18, y + 75, 36, 29);
+        ctx.fillStyle = "#edce99";
+        ctx.fillRect(x + w / 2 - 14, y + 81, 28, 23);
+        ctx.fillStyle = "rgba(255,255,255,.46)";
+        ctx.fillRect(x + w / 2 - 14, y + 78, 28, 3);
+        for (let i = 0; i < 9; i++) {
+          const sx = x + 42 + i * 52;
+          line(sx, y + 35, sx, y + 41, "#d0b998", 2);
+        }
+        ctx.fillStyle = "#d9c6a9";
+        ctx.fillRect(x + 23, y + 108, w - 46, 5);
+      }
+
+      function drawLamp(x, y) {
+        ctx.fillStyle = "#435a61";
+        ctx.fillRect(x - 2, y, 4, 45);
+        ctx.fillStyle = "#f4d18c";
+        ctx.beginPath();
+        ctx.arc(x, y - 2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,220,150,.13)";
+        ctx.beginPath();
+        ctx.arc(x, y - 2, 13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawSign(x, y, platform, label) {
+        ctx.fillStyle = "#4c656b";
+        ctx.fillRect(x - 2, y + 27, 4, 39);
+        roundedRect(x - 27, y, 54, 29, 5, "#294d55");
+        text(platform, x, y + 10, 10, "#eaf7ed", 800, "center");
+        text(label, x, y + 21, 7, "#bde2d1", 650, "center");
+      }
+
+      function drawSignal(x, y, isClear) {
+        ctx.fillStyle = "#53676b";
+        ctx.fillRect(x - 2, y + 27, 4, 45);
+        roundedRect(x - 10, y, 20, 32, 5, "#34464d");
+        ctx.beginPath();
+        ctx.arc(x, y + 10, 4, 0, Math.PI * 2);
+        ctx.fillStyle = isClear ? "#74e0b7" : "#f4c46a";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y + 22, 4, 0, Math.PI * 2);
+        ctx.fillStyle = isClear ? "#53645f" : "#ff746e";
+        ctx.fill();
+        ctx.fillStyle = isClear ? "rgba(114,224,183,.2)" : "rgba(244,196,106,.18)";
+        ctx.beginPath();
+        ctx.arc(x, y + 10, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawTrain(train, y) {
+        const carW = 48, carH = 25, gap = 3;
+        const totalW = train.trainCarriages * (carW + gap) + 7;
+        const x = train.x;
+        const selected = train.id === selectedId;
+        ctx.save();
+        if (selected) {
+          ctx.fillStyle = "rgba(255,201,109,.18)";
+          ctx.beginPath();
+          ctx.ellipse(x - totalW / 2, y + 5, totalW * .72, 22, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        for (let i = train.trainCarriages - 1; i >= 0; i--) {
+          const carX = x - i * (carW + gap) - carW;
+          roundedRect(carX, y - carH / 2, carW, carH, 5, train.color, "rgba(22,43,53,.42)");
+          roundedRect(carX + 7, y - 8, carW - 15, 8, 2, "#c8e3df");
+          for (let w = 0; w < 3; w++) {
+            ctx.fillStyle = "#456c79";
+            ctx.fillRect(carX + 10 + w * 10, y - 7, 6, 6);
+          }
+          ctx.fillStyle = "rgba(255,255,255,.55)";
+          ctx.fillRect(carX + 4, y + 3, carW - 8, 2);
+          ctx.fillStyle = "#253842";
+          ctx.beginPath(); ctx.arc(carX + 10, y + 12, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(carX + carW - 10, y + 12, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        const noseX = x + 5;
+        ctx.fillStyle = train.color;
+        ctx.beginPath();
+        ctx.moveTo(noseX, y - 12);
+        ctx.lineTo(noseX + 11, y - 8);
+        ctx.lineTo(noseX + 11, y + 9);
+        ctx.lineTo(noseX, y + 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#fff2c9";
+        ctx.fillRect(noseX + 8, y - 5, 3, 3);
+        ctx.fillRect(noseX + 8, y + 3, 3, 3);
+        if (selected) {
+          roundedRect(x - totalW / 2, y - 31, 70, 18, 5, "#183344");
+          text(train.name, x - totalW / 2 + 35, y - 22, 8, "#e5fff2", 700, "center");
+        }
+        ctx.restore();
+        trainHitboxes.push({ id: train.id, x: x - totalW / 2 - 5, y: y - 22, w: totalW + 14, h: 40 });
+      }
+
+      function drawArrow(x, y) {
+        line(x - 16, y, x + 14, y, "#f6d18b", 2);
+        line(x + 14, y, x + 7, y - 6, "#f6d18b", 2);
+        line(x + 14, y, x + 7, y + 6, "#f6d18b", 2);
+      }
+
+      function drawScene(timestamp) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(1, rect.width);
+        const height = width * H / W;
+        if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          canvas.style.height = height + "px";
+        }
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+        trainHitboxes.length = 0;
+
+        const sky = ctx.createLinearGradient(0, 0, 0, 340);
+        sky.addColorStop(0, "#a9d2dc");
+        sky.addColorStop(1, "#d4e4d7");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, 370);
+
+        ctx.fillStyle = "rgba(255,235,184,.72)";
+        ctx.beginPath(); ctx.arc(1032, 74, 31, 0, Math.PI * 2); ctx.fill();
+        drawCloud(198, 83, .8);
+        drawCloud(940, 136, .6);
+
+        ctx.fillStyle = "#8ab2a0";
+        ctx.beginPath();
+        ctx.moveTo(0, 272); ctx.quadraticCurveTo(170, 214, 342, 264);
+        ctx.quadraticCurveTo(530, 309, 706, 252);
+        ctx.quadraticCurveTo(919, 199, 1200, 254);
+        ctx.lineTo(1200, 343); ctx.lineTo(0, 343); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#749d8b";
+        ctx.beginPath();
+        ctx.moveTo(0, 300); ctx.quadraticCurveTo(210, 253, 415, 294);
+        ctx.quadraticCurveTo(650, 337, 854, 278);
+        ctx.quadraticCurveTo(1040, 243, 1200, 285);
+        ctx.lineTo(1200, 357); ctx.lineTo(0, 357); ctx.closePath(); ctx.fill();
+        for (let i = 0; i < 13; i++) {
+          const bx = i * 104 + 24;
+          ctx.fillStyle = "rgba(67,99,89,.3)";
+          ctx.fillRect(bx, 262 + (i % 3) * 7, 42, 33 + (i % 3) * 6);
+          ctx.fillRect(bx + 6, 250 + (i % 2) * 9, 30, 48);
+        }
+        [72, 144, 1066, 1146].forEach((x, i) => drawTree(x, 341, i % 2 ? .82 : 1, i % 2 ? "#598671" : "#648f78"));
+
+        ctx.fillStyle = "#a9b29b";
+        ctx.fillRect(0, 341, W, 29);
+        drawStationBuilding();
+
+        const ground = ctx.createLinearGradient(0, 350, 0, H);
+        ground.addColorStop(0, "#82918a");
+        ground.addColorStop(1, "#596d6a");
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, 352, W, H - 352);
+        for (let y = 359; y < 620; y += 14) {
+          ctx.fillStyle = y % 28 === 9 ? "rgba(229,226,194,.075)" : "rgba(34,54,55,.07)";
+          ctx.fillRect(0, y, W, 2);
+        }
+
+        const trackYs = [433, 548];
+        trackYs.forEach((y, index) => {
+          ctx.fillStyle = "#55625e";
+          ctx.fillRect(0, y - 26, W, 66);
+          for (let x = -24; x < W + 30; x += 34) {
+            ctx.fillStyle = "#b29e7b";
+            ctx.save();
+            ctx.translate(x, y + 4);
+            ctx.rotate(-.015);
+            ctx.fillRect(0, -22, 7, 45);
+            ctx.restore();
+          }
+          ctx.fillStyle = "#c5c6b5";
+          ctx.fillRect(0, y - 16, W, 4);
+          ctx.fillRect(0, y + 17, W, 4);
+          ctx.fillStyle = "#eef0de";
+          ctx.fillRect(0, y - 17, W, 2);
+          ctx.fillRect(0, y + 16, W, 2);
+          ctx.fillStyle = index === 0 ? "rgba(43,62,60,.13)" : "rgba(25,43,48,.15)";
+          ctx.fillRect(0, y + 24, W, 13);
+        });
+
+        roundedRect(28, 372, 112, 31, 7, "#284b53");
+        text("←  ARRIVALS", 84, 388, 11, "#def3e8", 750, "center");
+        roundedRect(1060, 372, 112, 31, 7, "#284b53");
+        text("DEPARTURES  →", 1116, 388, 10, "#def3e8", 750, "center");
+
+        roundedRect(59, 411, 1090, 47, 5, "#c8b99a");
+        ctx.fillStyle = "#d8ceb6";
+        ctx.fillRect(59, 411, 1090, 8);
+        ctx.fillStyle = "#f2db99";
+        ctx.fillRect(59, 411, 1090, 3);
+        ctx.fillStyle = "rgba(66,78,72,.25)";
+        ctx.fillRect(59, 455, 1090, 3);
+        drawSign(251, 374, "1", "WESTBOUND");
+        drawSign(923, 374, "1", "EASTBOUND");
+        drawLamp(465, 394);
+        drawLamp(701, 394);
+        drawSignal(1120, 469, true);
+
+        roundedRect(61, 483, 1090, 48, 5, "#b4ad97");
+        ctx.fillStyle = "#d5c9ad";
+        ctx.fillRect(61, 483, 1090, 8);
+        ctx.fillStyle = "#f2db99";
+        ctx.fillRect(61, 483, 1090, 3);
+        ctx.fillStyle = "rgba(66,78,72,.25)";
+        ctx.fillRect(61, 529, 1090, 3);
+        drawSign(251, 464, "2", "NORTHBOUND");
+        drawSign(923, 464, "2", "SOUTHBOUND");
+        drawLamp(465, 466);
+        drawLamp(701, 466);
+        drawSignal(1120, 583, true);
+
+        roundedRect(87, 377, 89, 25, 5, "#f3edda");
+        text("PLATFORM 1", 131, 389, 9, "#385d5b", 760, "center");
+        roundedRect(87, 489, 89, 25, 5, "#f3edda");
+        text("PLATFORM 2", 131, 501, 9, "#385d5b", 760, "center");
+        for (let x = 196; x < 1110; x += 48) {
+          ctx.fillStyle = "rgba(61,76,70,.15)";
+          ctx.fillRect(x, 421, 17, 2);
+          ctx.fillRect(x, 493, 17, 2);
+        }
+
+        drawArrow(1062, 432);
+        drawArrow(1062, 547);
+        trains.forEach((train) => {
+          if (train.status === "departed") return;
+          const y = train.platform === 1 ? 433 : 548;
+          drawTrain(train, y);
+        });
+
+        ctx.fillStyle = "rgba(238,232,205,.2)";
+        ctx.fillRect(0, 599, W, 21);
+        text("CENTRAL STATION", 24, 610, 9, "rgba(255,255,255,.73)", 700);
+        text(paused ? "SIMULATION PAUSED" : (fast ? "SIMULATION 2×" : "SIMULATION 1×"), W - 24, 610, 9, "rgba(255,255,255,.73)", 700, "right");
+
+        if (!paused) {
+          const seconds = (timestamp - lastTime) / 1000 * (fast ? 4 : 1);
+          trains.forEach((train) => {
+            if (train.status === "approaching") {
+              train.x = Math.min(560, train.x + seconds * 5);
+              if (train.x >= 560) {
+                train.status = "platform";
+                train.detail = "At platform";
+                if (train.id === selectedId) selectTrain(train.id);
+              }
+            }
+          });
+        }
+      }
+
+      function animate(now) {
+        const delta = Math.min((now - lastTime) / 1000, .1);
+        if (!paused) elapsed += delta * (fast ? 4 : 1);
+        lastTime = now;
+        const total = Math.floor(elapsed) % 86400;
+        const hh = String(Math.floor(total / 3600)).padStart(2, "0");
+        const mm = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+        const ss = String(total % 60).padStart(2, "0");
+        clockNode.textContent = hh + ":" + mm + ":" + ss;
+        drawScene(now);
+        requestAnimationFrame(animate);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2300);
+      }
+
+      dispatchButton.addEventListener("click", () => {
+        const train = trains.find((item) => item.id === selectedId);
+        if (!train || train.status === "departed") return;
+        train.status = "departed";
+        train.detail = "Departed station";
+        selectTrain(train.id);
+        showToast(train.name + " dispatched from Platform " + train.platform);
+      });
+
+      pauseButton.addEventListener("click", () => {
+        paused = !paused;
+        pauseButton.textContent = paused ? "Resume" : "Pause";
+        pauseButton.setAttribute("aria-pressed", String(paused));
+        controlMessage.textContent = paused ? "Simulation paused. Resume when you are ready." : "Simulation running. Choose a service to manage its platform.";
+      });
+
+      speedButton.addEventListener("click", () => {
+        fast = !fast;
+        speedButton.textContent = fast ? "2×" : "1×";
+        speedButton.setAttribute("aria-pressed", String(fast));
+        speedButton.setAttribute("aria-label", fast ? "Set simulation speed to one times" : "Set simulation speed to two times");
+      });
+
+      canvas.addEventListener("click", (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * W / rect.width;
+        const y = (event.clientY - rect.top) * H / rect.height;
+        const hit = trainHitboxes.slice().reverse().find((box) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h);
+        if (hit) selectTrain(hit.id);
+      });
+
+      document.getElementById("sound-button").addEventListener("click", (event) => {
+        const button = event.currentTarget;
+        const muted = button.getAttribute("aria-pressed") === "true";
+        button.setAttribute("aria-pressed", String(!muted));
+        button.setAttribute("aria-label", muted ? "Toggle ambient sound" : "Ambient sound is off");
+        showToast(muted ? "Ambient sound enabled" : "Ambient sound muted");
+      });
+
+      renderList();
+      selectTrain(selectedId);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
