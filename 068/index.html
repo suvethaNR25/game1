@@ -270,6 +270,65 @@
     }
     .platform-choice[aria-pressed="true"] { border-color: rgba(114,224,186,.4); background: rgba(114,224,186,.1); color: var(--mint); }
     .platform-choice:disabled { opacity: .42; cursor: not-allowed; }
+    .route-switch-panel {
+      margin-top: 13px;
+      padding: 11px;
+      border: 1px solid rgba(121,186,255,.19);
+      border-radius: 11px;
+      background: rgba(121,186,255,.045);
+    }
+    .route-switch-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .route-switch-heading strong { font-size: 11px; }
+    .route-current { color: var(--mint); font-size: 9px; font-weight: 750; text-transform: uppercase; }
+    .route-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .route-choice {
+      min-height: 34px;
+      padding: 0 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255,255,255,.035);
+      color: #b6c4d9;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .route-choice[aria-pressed="true"] { border-color: rgba(114,224,186,.46); background: rgba(114,224,186,.12); color: var(--mint); }
+    .route-choice:disabled { opacity: .45; cursor: not-allowed; }
+    .route-switch-hint { min-height: 14px; margin: 8px 0 0; color: var(--muted); font-size: 9px; }
+    .environment-switch-panel {
+      margin-top: 12px;
+      padding: 11px;
+      border: 1px solid rgba(255,201,109,.18);
+      border-radius: 11px;
+      background: rgba(255,201,109,.035);
+    }
+    .switch-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .switch-panel-head strong { font-size: 11px; }
+    .switch-lock-status { color: var(--muted); font-size: 9px; }
+    .switch-group { margin-top: 8px; }
+    .switch-group > .detail-label { margin-bottom: 5px; }
+    .switch-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .safety-switch {
+      display: flex;
+      min-width: 0;
+      min-height: 32px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: rgba(255,255,255,.035);
+      color: #c2d0e3;
+      font-size: 9px;
+      font-weight: 680;
+      cursor: pointer;
+    }
+    .safety-switch[aria-pressed="true"] { border-color: rgba(114,224,186,.4); background: rgba(114,224,186,.09); color: var(--mint); }
+    .safety-switch:disabled { opacity: .48; cursor: not-allowed; }
+    .switch-value { color: var(--amber); font-size: 8px; font-weight: 800; }
+    .safety-switch[aria-pressed="true"] .switch-value { color: var(--mint); }
+    .switch-hint { min-height: 14px; margin: 8px 0 0; color: var(--muted); font-size: 9px; }
     .control-row { gap: 8px; margin-top: 9px; }
     .control-row.actions > * { min-width: 0; flex: 1; padding: 0 7px; }
     .control-row.tools { justify-content: flex-end; }
@@ -304,7 +363,8 @@
     .guide-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
     .guide-heading h2 { margin: 0; font-size: 13px; }
     .guide-hint { color: var(--mint); font-size: 10px; text-align: right; }
-    .guide-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .guide-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .guide-steps.level-two { grid-template-columns: repeat(6, 1fr); }
     .guide-step {
       display: flex;
       align-items: flex-start;
@@ -317,6 +377,7 @@
       color: var(--muted);
       font-size: 10px;
     }
+    .guide-step[hidden] { display: none; }
     .guide-step strong { display: block; margin-bottom: 2px; color: #d7e2f1; font-size: 10px; }
     .step-number {
       display: grid;
@@ -419,7 +480,8 @@
       .side-panel { padding: 14px; }
       .scene-tag:nth-child(3) { display: none; }
       .mission-hud { grid-template-columns: minmax(150px, 1fr) repeat(3, minmax(82px, 105px)) auto; gap: 7px; }
-      .guide-steps { grid-template-columns: repeat(2, 1fr); }
+      .guide-steps { grid-template-columns: repeat(3, 1fr); }
+      .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
 
     @media (max-width: 760px) {
@@ -450,6 +512,7 @@
       .guide-heading { align-items: flex-start; flex-direction: column; }
       .guide-hint { text-align: left; }
       .guide-steps { grid-template-columns: 1fr; }
+      .guide-steps.level-two { grid-template-columns: 1fr; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -485,8 +548,8 @@
 
     <section class="mission-hud" aria-label="Level 1 progress">
       <div class="mission-title">
-        <span class="level-number">L1</span>
-        <div><strong>First shift</strong><span>Beginner training</span></div>
+        <span class="level-number" id="level-number">L1</span>
+        <div><strong id="level-title">First shift</strong><span>Beginner training</span></div>
       </div>
       <div class="mission-metric timer"><span>Time left</span><strong id="level-timer">03:00</strong></div>
       <div class="mission-metric score"><span>Score</span><strong id="level-score">0</strong></div>
@@ -508,8 +571,8 @@
           </div>
         </div>
         <div class="canvas-wrap">
-          <canvas id="station-canvas" aria-label="Illustrated railway station with two platforms, tracks, a station building, and moving trains">
-            A railway station with two platforms and two tracks.
+          <canvas id="station-canvas" aria-label="Illustrated railway station with two platforms, track signals, route switches, crossing gates, and moving trains">
+            A railway station with two platforms, track signals, route switches, crossing gates, and moving trains.
           </canvas>
           <span class="canvas-hint">Select a train to view its route</span>
         </div>
@@ -544,6 +607,7 @@
             <div><span class="detail-label">Destination</span><span class="detail-value" id="detail-destination">—</span></div>
             <div><span class="detail-label">Arrival</span><span class="detail-value" id="detail-arrival">—</span></div>
             <div><span class="detail-label">Departure</span><span class="detail-value" id="detail-departure">—</span></div>
+            <div id="required-route-detail" hidden><span class="detail-label">Required route</span><span class="detail-value" id="detail-required-route">—</span></div>
             <div><span class="detail-label">Service</span><span class="detail-value" id="detail-service">—</span></div>
           </div>
         </section>
@@ -554,6 +618,45 @@
             <button class="platform-choice" type="button" data-platform="2" aria-pressed="false">Platform 2</button>
           </div>
         </div>
+        <section class="route-switch-panel" id="route-switch-panel" aria-label="Track switch" hidden>
+          <div class="route-switch-heading">
+            <strong>Track switch</strong>
+            <span class="route-current" id="route-current">Main line</span>
+          </div>
+          <div class="route-choices" role="group" aria-label="Select track route">
+            <button class="route-choice" type="button" data-route="mainline" aria-pressed="false">Main line</button>
+            <button class="route-choice" type="button" data-route="branch" aria-pressed="false">Lake branch</button>
+            <button class="route-choice" type="button" data-route="freight" aria-pressed="false">Freight loop</button>
+          </div>
+          <p class="route-switch-hint" id="route-switch-hint">Select a train to see its required route.</p>
+        </section>
+        <section class="environment-switch-panel" aria-label="Environmental switches">
+          <div class="switch-panel-head">
+            <strong>Safety switches</strong>
+            <span class="switch-lock-status" id="switch-lock-status">Set before movement</span>
+          </div>
+          <div class="switch-group">
+            <span class="detail-label">Platform signals</span>
+            <div class="switch-pair" role="group" aria-label="Platform signal switches">
+              <button class="safety-switch signal-switch" type="button" data-signal-platform="1" aria-pressed="false" aria-label="Set Platform 1 signal to clear"><span>Signal P1</span><strong class="switch-value">STOP</strong></button>
+              <button class="safety-switch signal-switch" type="button" data-signal-platform="2" aria-pressed="false" aria-label="Set Platform 2 signal to clear"><span>Signal P2</span><strong class="switch-value">STOP</strong></button>
+            </div>
+          </div>
+          <div class="switch-group">
+            <span class="detail-label">Platform route</span>
+            <div class="switch-pair" role="group" aria-label="Platform route switch">
+              <button class="safety-switch platform-route-switch" type="button" data-platform-route="1" aria-pressed="false">Platform 1</button>
+              <button class="safety-switch platform-route-switch" type="button" data-platform-route="2" aria-pressed="false">Platform 2</button>
+            </div>
+          </div>
+          <div class="switch-group">
+            <span class="detail-label">Railway crossing</span>
+            <button class="safety-switch crossing-switch" id="crossing-switch" type="button" aria-pressed="false" aria-label="Lower railway crossing barriers">
+              <span id="crossing-state">Gates open</span><strong class="switch-value">OPEN</strong>
+            </button>
+          </div>
+          <p class="switch-hint" id="switch-hint" aria-live="polite">Set the assigned platform signal to CLEAR, align the platform route, and close the crossing.</p>
+        </section>
         <div class="control-row actions">
           <button class="secondary-button action-secondary" id="arrival-button" type="button">Request arrival</button>
           <button class="primary-button" id="dispatch-button" type="button">Dispatch departure</button>
@@ -571,11 +674,13 @@
         <h2 id="guide-heading">Level 1 guide · Learn the schedule</h2>
         <span class="guide-hint" id="guide-hint">Start by selecting a train in the schedule.</span>
       </div>
-      <ol class="guide-steps">
+      <ol class="guide-steps" id="guide-steps">
         <li class="guide-step" id="guide-select"><span class="step-number">1</span><span><strong>Select a service</strong>Check its route, times, and assigned platform.</span></li>
         <li class="guide-step" id="guide-platform"><span class="step-number">2</span><span><strong>Choose an open platform</strong>Arrivals cannot use a platform occupied by another train.</span></li>
-        <li class="guide-step" id="guide-arrival"><span class="step-number">3</span><span><strong>Request its arrival</strong>Wait for the arrival slot; the train stops at its platform.</span></li>
-        <li class="guide-step" id="guide-departure"><span class="step-number">4</span><span><strong>Dispatch on a clear route</strong>Wait for the departure time and clear the train ahead first.</span></li>
+        <li class="guide-step" id="guide-safety"><span class="step-number">3</span><span><strong>Set safety switches</strong>Clear its signal, align its platform route, and close the crossing.</span></li>
+        <li class="guide-step" id="guide-route" hidden><span class="step-number">4</span><span><strong>Align the track switch</strong>Set the switch to the train's required route before movement.</span></li>
+        <li class="guide-step" id="guide-arrival"><span class="step-number">4</span><span><strong>Request its arrival</strong>Wait for the arrival slot; the train stops at its platform.</span></li>
+        <li class="guide-step" id="guide-departure"><span class="step-number">5</span><span><strong>Dispatch on a clear route</strong>Wait for the departure time and clear the train ahead first.</span></li>
       </ol>
     </section>
 
@@ -583,7 +688,7 @@
       <section class="bottom-card">
         <div class="bottom-heading"><h2>Signal status</h2><span class="subtle-label">All sections monitored</span></div>
         <div class="signal-list">
-          <div class="signal-item"><i class="signal-lamp"></i><div><div class="signal-name">West approach</div><div class="signal-state">Clear to platform 1</div></div></div>
+          <div class="signal-item"><i class="signal-lamp caution" id="west-approach-lamp"></i><div><div class="signal-name">West approach</div><div class="signal-state" id="west-approach-signal">At stop · activate signal</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-one-lamp"></i><div><div class="signal-name">Platform 1 signal</div><div class="signal-state" id="platform-one-signal">Route occupied</div></div></div>
           <div class="signal-item"><i class="signal-lamp caution" id="platform-two-lamp"></i><div><div class="signal-name">Platform 2 signal</div><div class="signal-state" id="platform-two-signal">Route occupied</div></div></div>
         </div>
@@ -626,6 +731,9 @@
       const controlMessage = document.getElementById("control-message");
       const toast = document.getElementById("toast");
       const platformButtons = Array.from(document.querySelectorAll(".platform-choice"));
+      const signalSwitchButtons = Array.from(document.querySelectorAll(".signal-switch"));
+      const platformRouteButtons = Array.from(document.querySelectorAll(".platform-route-switch"));
+      const crossingSwitchButton = document.getElementById("crossing-switch");
       const timerNode = document.getElementById("level-timer");
       const scoreNode = document.getElementById("level-score");
       const scheduleCounter = document.getElementById("schedule-counter");
@@ -639,11 +747,28 @@
         { id: "531", name: "Freight 531", route: "North Yard → South Port", destination: "South Port", platform: 1, arrivalTime: "09:35", departureTime: "09:51", status: "ready", color: "#df9a58", x: 1050, direction: 1, service: "Freight service", detail: "Awaiting route", trainCarriages: 4 },
         { id: "206", name: "Express 206", route: "Central → Eastgate", destination: "Eastgate", platform: 2, arrivalTime: "09:40", departureTime: "09:55", status: "ready", color: "#a481d6", x: 930, direction: 1, service: "Intercity express", detail: "On schedule", trainCarriages: 3 }
       ];
+      const levelTwoTrains = [
+        Object.assign({}, initialTrains[0], { arrivalTime: "10:01", departureTime: "10:07", requiredRoute: "branch", detail: "Waiting for Lake branch" }),
+        Object.assign({}, initialTrains[1], { arrivalTime: "09:55", departureTime: "10:05", requiredRoute: "branch", detail: "Boarding for Lake branch" }),
+        Object.assign({}, initialTrains[2], { arrivalTime: "09:50", departureTime: "10:03", requiredRoute: "freight", detail: "Awaiting Freight loop" }),
+        Object.assign({}, initialTrains[3], { arrivalTime: "09:58", departureTime: "10:09", requiredRoute: "mainline", detail: "On Main line schedule" })
+      ];
       const trains = initialTrains.map((train) => Object.assign({ completed: false }, train));
       const levelDuration = 180;
       const requiredSchedules = trains.length;
 
+      let currentLevel = 1;
       let selectedId = trains[0].id;
+      let selectedRoute = "mainline";
+      const signalSwitches = { 1: false, 2: false };
+      let platformRoute = null;
+      let crossingClosed = false;
+      let crossingAnimationStart = 0;
+      let crossingArmFrom = -.85;
+      let crossingArmTarget = -.85;
+      let switchAnimationStart = 0;
+      let switchFrom = 0;
+      let switchTarget = 0;
       let paused = false;
       let fast = false;
       let elapsed = 9 * 3600 + 42 * 60;
@@ -652,7 +777,7 @@
       let completedSchedules = 0;
       let gameState = "playing";
       let levelTwoUnlocked = false;
-      let guideProgress = { select: false, platform: false, arrival: false, departure: false };
+      let guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
       let lastTime = performance.now();
       let toastTimer;
       const trainHitboxes = [];
@@ -661,6 +786,11 @@
       const safeGap = 28;
       const arrivalStop = 560;
       const gameSecondsPerRealSecond = 60;
+      const routeNames = { mainline: "Main line", branch: "Lake branch", freight: "Freight loop" };
+      const routeShortNames = { mainline: "MAIN", branch: "BRANCH", freight: "FREIGHT" };
+      const routeOffsets = { mainline: 0, branch: -20, freight: 20 };
+      const routeColors = { mainline: "#78d4b0", branch: "#8ec2ff", freight: "#ffc96d" };
+      const routeButtons = Array.from(document.querySelectorAll(".route-choice"));
 
       function trainIcon() {
         return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 7h8v4H8zM8 14h.01M16 14h.01M8 20l2-2.5m4 0 2 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -673,9 +803,10 @@
           button.type = "button";
           button.className = "train-row" + (train.id === selectedId ? " selected" : "");
           button.setAttribute("aria-pressed", String(train.id === selectedId));
+          const routeText = currentLevel === 2 ? '<span>' + routeShortNames[train.requiredRoute] + '</span>' : "";
           button.innerHTML = '<span class="train-icon" style="color:' + train.color + '">' + trainIcon() + '</span>' +
             '<span class="train-copy"><span class="train-name">' + train.name + '</span><span class="train-route">' + train.route + '</span>' +
-            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span><span>P' + train.platform + '</span></span></span>' +
+            '<span class="train-times"><span>ARR ' + train.arrivalTime + '</span><span>DEP ' + train.departureTime + '</span><span>P' + train.platform + '</span>' + routeText + '</span></span>' +
             '<span class="train-side"><span class="status ' + statusClass[train.status] + '">' + statusText[train.status] + '</span></span>';
           button.addEventListener("click", () => {
             markGuideStep("select");
@@ -700,6 +831,9 @@
         document.getElementById("detail-arrival").textContent = train.arrivalTime;
         document.getElementById("detail-departure").textContent = train.departureTime;
         document.getElementById("detail-service").textContent = train.service;
+        const requiredRoute = document.getElementById("required-route-detail");
+        requiredRoute.hidden = currentLevel !== 2;
+        if (currentLevel === 2) document.getElementById("detail-required-route").textContent = routeNames[train.requiredRoute];
         renderList();
         updateControls();
       }
@@ -726,13 +860,64 @@
         return !trains.some((other) => other.id !== train.id && other.platform === platform && other.status !== "departed");
       }
 
-      function canRequestArrival(train) {
-        return gameState === "playing" && !paused && train.status === "scheduled" && elapsed >= secondsAt(train.arrivalTime) &&
-          platformIsAvailable(train, train.platform);
+      function movingTrain() {
+        return trains.find((train) => train.status === "approaching" || train.status === "departing" || train.status === "holding");
+      }
+
+      function routeMatches(train) {
+        return currentLevel !== 2 || train.requiredRoute === selectedRoute;
+      }
+
+      function isSignalSectionClear(platform) {
+        return !trains.some((train) => train.platform === platform && train.status !== "departed" && train.x >= 1100);
       }
 
       function isSignalClear(platform) {
-        return !trains.some((train) => train.platform === platform && train.status !== "departed" && train.x >= 1100);
+        return signalSwitches[platform] && isSignalSectionClear(platform);
+      }
+
+      function environmentalSwitchIssue(train) {
+        if (platformRoute !== train.platform) return "Set the platform route to Platform " + train.platform + ".";
+        if (!signalSwitches[train.platform]) return "Set the Platform " + train.platform + " signal to CLEAR.";
+        if (!crossingClosed) return "Close the railway crossing before moving a train.";
+        if (!isSignalSectionClear(train.platform)) return "Platform " + train.platform + " signal is occupied. Wait for the route to clear.";
+        return "";
+      }
+
+      function movementSwitchIssue(train) {
+        if (currentLevel === 2 && !routeMatches(train)) {
+          return train.name + " requires " + routeNames[train.requiredRoute] + ". Set the track switch before movement.";
+        }
+        return environmentalSwitchIssue(train);
+      }
+
+      function switchOffsetAt(now) {
+        const progress = Math.max(0, Math.min(1, (now - switchAnimationStart) / 420));
+        const eased = 1 - Math.pow(1 - progress, 3);
+        return switchFrom + (switchTarget - switchFrom) * eased;
+      }
+
+      function setSwitchRoute(route) {
+        if (gameState !== "playing" || currentLevel !== 2 || !Object.prototype.hasOwnProperty.call(routeNames, route) || movingTrain()) return;
+        const now = performance.now();
+        switchFrom = switchOffsetAt(now);
+        selectedRoute = route;
+        switchTarget = routeOffsets[route];
+        switchAnimationStart = now;
+        const train = trains.find((item) => item.id === selectedId);
+        if (train && train.requiredRoute === route) markGuideStep("route");
+        updateControls();
+      }
+
+      function canRequestArrival(train) {
+        return gameState === "playing" && !paused && train.status === "scheduled" && elapsed >= secondsAt(train.arrivalTime) &&
+          platformIsAvailable(train, train.platform) && !movementSwitchIssue(train) && !movingTrain();
+      }
+
+      function crossingAngleAt(now) {
+        const progress = Math.max(0, Math.min(1, (now - crossingAnimationStart) / 360));
+        const eased = 1 - Math.pow(1 - progress, 3);
+        return crossingArmFrom + (crossingArmTarget - crossingArmFrom) * eased;
       }
 
       function collidesAt(train, nextX) {
@@ -748,28 +933,73 @@
 
       function canDispatch(train) {
         return gameState === "playing" && !paused && (train.status === "platform" || train.status === "ready") &&
-          elapsed >= secondsAt(train.departureTime) && !trainAhead(train);
+          elapsed >= secondsAt(train.departureTime) && !trainAhead(train) && !movementSwitchIssue(train) && !movingTrain();
       }
 
       function updateControls() {
         const train = trains.find((item) => item.id === selectedId);
         if (!train) return;
-        if (gameState !== "playing") {
-          arrivalButton.disabled = true;
-          dispatchButton.disabled = true;
-          platformButtons.forEach((button) => { button.disabled = true; });
-          pauseButton.disabled = true;
-          return;
-        }
-        pauseButton.disabled = false;
+        const active = gameState === "playing";
+        const moving = movingTrain();
+        const switchesLocked = !active || Boolean(moving);
+        pauseButton.disabled = !active;
+        signalSwitchButtons.forEach((button) => {
+          const platform = Number(button.dataset.signalPlatform);
+          const clear = signalSwitches[platform];
+          button.disabled = switchesLocked;
+          button.setAttribute("aria-pressed", String(clear));
+          button.setAttribute("aria-label", "Set Platform " + platform + " signal to " + (clear ? "stop" : "clear"));
+          button.querySelector(".switch-value").textContent = clear ? "CLEAR" : "STOP";
+        });
+        platformRouteButtons.forEach((button) => {
+          const platform = Number(button.dataset.platformRoute);
+          button.disabled = switchesLocked;
+          button.setAttribute("aria-pressed", String(platformRoute === platform));
+        });
+        crossingSwitchButton.disabled = switchesLocked;
+        crossingSwitchButton.setAttribute("aria-pressed", String(crossingClosed));
+        crossingSwitchButton.setAttribute("aria-label", crossingClosed ? "Raise railway crossing barriers" : "Lower railway crossing barriers");
+        document.getElementById("crossing-state").textContent = crossingClosed ? "Gates closed" : "Gates open";
+        crossingSwitchButton.querySelector(".switch-value").textContent = crossingClosed ? "CLOSED" : "OPEN";
+        document.getElementById("switch-lock-status").textContent = moving
+          ? "Locked while " + moving.name + " moves"
+          : (active ? "Set before movement" : "Level complete");
+        const switchIssue = environmentalSwitchIssue(train);
+        document.getElementById("switch-hint").textContent = moving
+          ? moving.name + " is moving; safety switches are locked."
+          : (switchIssue || "Safety switches aligned for Platform " + train.platform + ".");
+        if (!switchIssue) markGuideStep("safety");
+
         arrivalButton.disabled = !canRequestArrival(train);
         dispatchButton.disabled = !canDispatch(train);
+        document.getElementById("route-switch-panel").hidden = currentLevel !== 2;
+        routeButtons.forEach((button) => {
+          const route = button.dataset.route;
+          button.disabled = !active || currentLevel !== 2 || Boolean(moving);
+          button.setAttribute("aria-pressed", String(route === selectedRoute));
+        });
+        document.getElementById("route-current").textContent = routeNames[selectedRoute];
+        const routeHint = document.getElementById("route-switch-hint");
+        if (currentLevel === 2) {
+          if (moving) {
+            routeHint.textContent = moving.name + " is moving; the switch is locked until it clears.";
+          } else if (train.requiredRoute === selectedRoute) {
+            routeHint.textContent = "Aligned for " + train.name + " · " + routeNames[selectedRoute] + ".";
+          } else {
+            routeHint.textContent = train.name + " requires " + routeNames[train.requiredRoute] + ". Align before moving.";
+          }
+        }
         platformButtons.forEach((button) => {
           const platform = Number(button.dataset.platform);
-          button.disabled = train.status !== "scheduled" || !platformIsAvailable(train, platform);
+          button.disabled = !active || train.status !== "scheduled" || !platformIsAvailable(train, platform);
           button.setAttribute("aria-pressed", String(train.platform === platform));
         });
 
+        if (!active) {
+          arrivalButton.disabled = true;
+          dispatchButton.disabled = true;
+          return;
+        }
         if (train.status === "scheduled") {
           arrivalButton.textContent = "Request arrival";
           dispatchButton.textContent = "Await arrival";
@@ -777,6 +1007,10 @@
             controlMessage.textContent = "Simulation paused. Resume before requesting an arrival.";
           } else if (!platformIsAvailable(train, train.platform)) {
             controlMessage.textContent = "Platform " + train.platform + " is occupied. Select a clear platform before arrival.";
+          } else if (movementSwitchIssue(train)) {
+            controlMessage.textContent = movementSwitchIssue(train);
+          } else if (moving) {
+            controlMessage.textContent = moving.name + " is moving. Wait until it clears before another movement.";
           } else if (elapsed < secondsAt(train.arrivalTime)) {
             controlMessage.textContent = "Arrival scheduled for " + train.arrivalTime + "; wait for its time slot.";
           } else {
@@ -802,6 +1036,14 @@
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Dispatch train";
           controlMessage.textContent = "Simulation paused. Resume before dispatching a service.";
+        } else if (movementSwitchIssue(train)) {
+          arrivalButton.textContent = "Arrival complete";
+          dispatchButton.textContent = "Set switches";
+          controlMessage.textContent = movementSwitchIssue(train);
+        } else if (moving) {
+          arrivalButton.textContent = "Arrival complete";
+          dispatchButton.textContent = "Movement active";
+          controlMessage.textContent = moving.name + " is moving. Wait until it clears before another movement.";
         } else if (elapsed < secondsAt(train.departureTime)) {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Wait " + train.departureTime;
@@ -823,9 +1065,15 @@
           const number = platform === 1 ? "one" : "two";
           const lamp = document.getElementById("platform-" + number + "-lamp");
           lamp.className = "signal-lamp" + (clear ? "" : " caution");
-          document.getElementById("platform-" + number + "-signal").textContent =
-            clear ? "Clear for departure" : "Occupied · hold";
+          document.getElementById("platform-" + number + "-signal").textContent = clear
+            ? "Clear for movement"
+            : (!signalSwitches[platform] ? "At stop · activate signal" : "Occupied · hold");
         });
+        const westClear = isSignalClear(1);
+        document.getElementById("west-approach-lamp").className = "signal-lamp" + (westClear ? "" : " caution");
+        document.getElementById("west-approach-signal").textContent = westClear
+          ? "Clear to Platform 1"
+          : (!signalSwitches[1] ? "At stop · activate signal" : "Occupied · hold");
       }
 
       function updateNextMovement() {
@@ -865,18 +1113,33 @@
       }
 
       function updateTutorial() {
-        const steps = ["select", "platform", "arrival", "departure"];
+        const steps = currentLevel === 2
+          ? ["select", "platform", "safety", "route", "arrival", "departure"]
+          : ["select", "platform", "safety", "arrival", "departure"];
         const copy = {
           select: "Start by selecting a train in the schedule.",
           platform: "For an arrival, assign a platform that is not occupied.",
+          safety: "Clear its signal, align the platform route, and close the crossing.",
+          route: "Align the switch with the selected train's required route.",
           arrival: "Request an arrival only when its scheduled time and platform are clear.",
           departure: "Wait for the departure slot and make sure no train is ahead.",
-          complete: "All four steps covered. Finish every scheduled train to win Level 1."
+          complete: "All safety steps covered. Finish every scheduled train to win Level " + currentLevel + "."
         };
+        const routeStep = document.getElementById("guide-route");
+        const guideSteps = document.getElementById("guide-steps");
+        routeStep.hidden = currentLevel !== 2;
+        guideSteps.classList.toggle("level-two", currentLevel === 2);
+        document.getElementById("guide-heading").textContent = currentLevel === 2
+          ? "Level 2 guide · Route the switchyard"
+          : "Level 1 guide · Safe train movements";
+        const stepNumbers = currentLevel === 2
+          ? { select: 1, platform: 2, safety: 3, route: 4, arrival: 5, departure: 6 }
+          : { select: 1, platform: 2, safety: 3, arrival: 4, departure: 5 };
         let next = "complete";
         steps.forEach((step) => {
           const element = document.getElementById("guide-" + step);
           const done = guideProgress[step];
+          element.querySelector(".step-number").textContent = stepNumbers[step];
           element.classList.toggle("done", done);
           element.classList.remove("active");
           if (!done && next === "complete") next = step;
@@ -898,18 +1161,22 @@
         const won = result === "won";
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
-        document.getElementById("result-title").textContent = won ? "Level complete!" : "Time is up";
+        document.getElementById("result-title").textContent = won ? "Level " + currentLevel + " complete!" : "Time is up";
         document.getElementById("result-message").textContent = won
           ? "All scheduled trains reached their destinations safely."
           : "You scheduled " + completedSchedules + " of " + requiredSchedules + " trains. Try again and watch the clock.";
         document.getElementById("result-score").textContent = "Final score: " + levelScore;
         document.getElementById("continue-level").hidden = !won;
+        document.getElementById("retry-level").textContent = "Replay Level " + currentLevel;
         if (won) {
-          levelTwoUnlocked = true;
-          const levelButton = document.getElementById("level-two-button");
-          levelButton.disabled = false;
-          levelButton.classList.add("unlocked");
-          levelButton.textContent = "Level 2 · Unlocked";
+          document.getElementById("continue-level").textContent = currentLevel === 1 ? "Start Level 2" : "Replay Level 2";
+          if (currentLevel === 1) {
+            levelTwoUnlocked = true;
+            const levelButton = document.getElementById("level-two-button");
+            levelButton.disabled = false;
+            levelButton.classList.add("unlocked");
+            levelButton.textContent = "Level 2 · Unlocked";
+          }
         }
         gameOverlay.hidden = false;
         updateControls();
@@ -1072,6 +1339,46 @@
         ctx.fill();
       }
 
+      function drawCrossing(timestamp) {
+        ctx.fillStyle = "rgba(54,67,62,.82)";
+        ctx.fillRect(1000, 405, 44, 176);
+        ctx.fillStyle = "rgba(229,234,217,.72)";
+        [433, 548].forEach((trackY) => {
+          for (let y = trackY - 19; y < trackY + 17; y += 12) {
+            ctx.fillRect(1002, y, 40, 5);
+          }
+          ctx.fillStyle = "#344547";
+          ctx.fillRect(989, trackY - 27, 8, 26);
+          ctx.fillStyle = "#d9e3d6";
+          ctx.fillRect(990, trackY - 30, 7, 5);
+          ctx.save();
+          ctx.translate(994, trackY - 25);
+          ctx.rotate(crossingAngleAt(timestamp));
+          ctx.strokeStyle = "#f4f0dc";
+          ctx.lineWidth = 5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(48, 0);
+          ctx.stroke();
+          ctx.strokeStyle = "#e76f69";
+          ctx.lineWidth = 3;
+          for (let x = 7; x < 48; x += 12) {
+            ctx.beginPath();
+            ctx.moveTo(x, -2);
+            ctx.lineTo(x + 5, 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+        roundedRect(950, 355, 117, 18, 5, "rgba(20,43,48,.92)", "rgba(255,255,255,.16)");
+        ctx.fillStyle = crossingClosed ? "#72e0ba" : "#ffc96d";
+        ctx.beginPath();
+        ctx.arc(960, 364, 3, 0, Math.PI * 2);
+        ctx.fill();
+        text("CROSSING · " + (crossingClosed ? "CLOSED" : "OPEN"), 968, 364, 8, "#e5f5ee", 750);
+      }
+
       function drawTrain(train, y) {
         const carW = 48, carH = 25, gap = 3;
         const totalW = train.trainCarriages * (carW + gap) + 7;
@@ -1124,7 +1431,58 @@
         line(x + 14, y, x + 7, y + 6, "#f6d18b", 2);
       }
 
-      function drawScene() {
+      function drawSwitchyard(timestamp) {
+        if (currentLevel !== 2) return;
+        const routes = ["mainline", "branch", "freight"];
+        const activeColor = routeColors[selectedRoute];
+        const bladeOffset = switchOffsetAt(timestamp);
+        [433, 548].forEach((baseY) => {
+          routes.forEach((route) => {
+            const offset = routeOffsets[route];
+            const active = route === selectedRoute;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(1036, baseY - 3);
+            ctx.quadraticCurveTo(1090, baseY - 3, 1196, baseY + offset - 3);
+            ctx.moveTo(1036, baseY + 3);
+            ctx.quadraticCurveTo(1090, baseY + 3, 1196, baseY + offset + 3);
+            ctx.strokeStyle = active ? activeColor : "rgba(227,235,219,.28)";
+            ctx.lineWidth = active ? 2.4 : 1.2;
+            if (active) {
+              ctx.shadowColor = activeColor;
+              ctx.shadowBlur = 7;
+            }
+            ctx.stroke();
+            ctx.restore();
+          });
+          ctx.fillStyle = "#33494b";
+          ctx.beginPath();
+          ctx.arc(1036, baseY, 5, 0, Math.PI * 2);
+          ctx.fill();
+          line(1036, baseY, 1060, baseY + bladeOffset * .65, activeColor, 3);
+          ctx.fillStyle = "#e8f4e8";
+          ctx.beginPath();
+          ctx.arc(1060, baseY + bladeOffset * .65, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        roundedRect(910, 329, 254, 25, 6, "rgba(20,43,48,.9)", "rgba(255,255,255,.16)");
+        ctx.fillStyle = activeColor;
+        ctx.beginPath();
+        ctx.arc(924, 341.5, 4, 0, Math.PI * 2);
+        ctx.fill();
+        text("TRACK SWITCH  ·  " + routeNames[selectedRoute].toUpperCase(), 934, 342, 9, "#e5f5ee", 750);
+      }
+
+      function trackYForTrain(train) {
+        const baseY = train.platform === 1 ? 433 : 548;
+        const departing = train.status === "departing" ||
+          (train.status === "holding" && train.resumeStatus === "departing");
+        if (currentLevel !== 2 || !departing || train.x <= 1036) return baseY;
+        const progress = Math.max(0, Math.min(1, (train.x - 1036) / 160));
+        return baseY + routeOffsets[train.requiredRoute] * progress;
+      }
+
+      function drawScene(timestamp) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const rect = canvas.getBoundingClientRect();
         const width = Math.max(1, rect.width);
@@ -1233,6 +1591,8 @@
         drawSign(923, 464, "2", "SOUTHBOUND");
         drawLamp(465, 466);
         drawLamp(701, 466);
+        roundedRect(166, 461, 129, 18, 5, "rgba(31,57,59,.9)", "rgba(255,255,255,.14)");
+        text("PLATFORM SWITCH · " + (platformRoute ? "P" + platformRoute : "—"), 230, 470, 8, platformRoute ? "#72e0ba" : "#ffc96d", 750, "center");
         drawSignal(1120, 583, isSignalClear(2));
 
         roundedRect(87, 377, 89, 25, 5, "#f3edda");
@@ -1247,9 +1607,11 @@
 
         drawArrow(1062, 432);
         drawArrow(1062, 547);
+        drawCrossing(timestamp);
+        drawSwitchyard(timestamp);
         trains.forEach((train) => {
           if (train.status === "scheduled" || train.status === "departed") return;
-          const y = train.platform === 1 ? 433 : 548;
+          const y = trackYForTrain(train);
           drawTrain(train, y);
         });
 
@@ -1303,7 +1665,7 @@
         updateControls();
         updateSignalStatus();
         updateNextMovement();
-        drawScene();
+        drawScene(now);
         requestAnimationFrame(animate);
       }
 
@@ -1315,16 +1677,28 @@
       }
 
       function resetLevel() {
-        trains.splice(0, trains.length, ...initialTrains.map((train) => Object.assign({ completed: false }, train)));
+        const source = currentLevel === 2 ? levelTwoTrains : initialTrains;
+        trains.splice(0, trains.length, ...source.map((train) => Object.assign({ completed: false }, train)));
         selectedId = trains[0].id;
+        selectedRoute = "mainline";
+        signalSwitches[1] = false;
+        signalSwitches[2] = false;
+        platformRoute = null;
+        crossingClosed = false;
+        crossingArmFrom = -.85;
+        crossingArmTarget = -.85;
+        crossingAnimationStart = performance.now();
+        switchFrom = 0;
+        switchTarget = 0;
+        switchAnimationStart = performance.now();
         paused = false;
         fast = false;
-        elapsed = 9 * 3600 + 42 * 60;
+        elapsed = currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60;
         levelTimeRemaining = levelDuration;
         levelScore = 0;
         completedSchedules = 0;
         gameState = "playing";
-        guideProgress = { select: false, platform: false, arrival: false, departure: false };
+        guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
         lastTime = performance.now();
         gameOverlay.hidden = true;
         resultCard.classList.remove("lost");
@@ -1333,13 +1707,23 @@
         pauseButton.setAttribute("aria-pressed", "false");
         speedButton.textContent = "1×";
         speedButton.setAttribute("aria-pressed", "false");
-        document.getElementById("level-two-button").disabled = !levelTwoUnlocked;
-        document.getElementById("level-two-button").classList.toggle("unlocked", levelTwoUnlocked);
-        document.getElementById("level-two-button").textContent = levelTwoUnlocked ? "Level 2 · Unlocked" : "Level 2 · Locked";
+        speedButton.setAttribute("aria-label", "Set simulation speed to two times");
+        document.getElementById("level-number").textContent = "L" + currentLevel;
+        document.getElementById("level-title").textContent = currentLevel === 2 ? "Switchyard" : "First shift";
+        const levelButton = document.getElementById("level-two-button");
+        levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
+        levelButton.classList.toggle("unlocked", levelTwoUnlocked);
+        levelButton.textContent = currentLevel === 2 ? "Level 2 · Active" : (levelTwoUnlocked ? "Level 2 · Unlocked" : "Level 2 · Locked");
         renderList();
         selectTrain(selectedId);
         updateTutorial();
         updateHud();
+      }
+
+      function startLevelTwo() {
+        if (!levelTwoUnlocked) return;
+        currentLevel = 2;
+        resetLevel();
       }
 
       platformButtons.forEach((button) => {
@@ -1352,6 +1736,38 @@
           markGuideStep("platform");
           selectTrain(train.id);
         });
+      });
+
+      routeButtons.forEach((button) => {
+        button.addEventListener("click", () => setSwitchRoute(button.dataset.route));
+      });
+
+      signalSwitchButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const platform = Number(button.dataset.signalPlatform);
+          if (gameState !== "playing" || movingTrain() || (platform !== 1 && platform !== 2)) return;
+          signalSwitches[platform] = !signalSwitches[platform];
+          updateControls();
+        });
+      });
+
+      platformRouteButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const platform = Number(button.dataset.platformRoute);
+          if (gameState !== "playing" || movingTrain() || (platform !== 1 && platform !== 2)) return;
+          platformRoute = platform;
+          updateControls();
+        });
+      });
+
+      crossingSwitchButton.addEventListener("click", () => {
+        if (gameState !== "playing" || movingTrain()) return;
+        const now = performance.now();
+        crossingArmFrom = crossingAngleAt(now);
+        crossingClosed = !crossingClosed;
+        crossingArmTarget = crossingClosed ? 0 : -.85;
+        crossingAnimationStart = now;
+        updateControls();
       });
 
       arrivalButton.addEventListener("click", () => {
@@ -1414,11 +1830,11 @@
       document.getElementById("retry-level").addEventListener("click", resetLevel);
       document.getElementById("continue-level").addEventListener("click", () => {
         if (!levelTwoUnlocked) return;
-        gameOverlay.hidden = true;
-        showToast("Level 2 unlocked. Level 1 remains available to replay.");
+        if (currentLevel === 1) startLevelTwo();
+        else resetLevel();
       });
       document.getElementById("level-two-button").addEventListener("click", () => {
-        if (levelTwoUnlocked) showToast("Level 2 unlocked. Level 1 remains available to replay.");
+        if (levelTwoUnlocked && currentLevel === 1) startLevelTwo();
       });
 
       renderList();
