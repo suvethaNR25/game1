@@ -790,7 +790,7 @@
       </ol>
       <p class="resource-rules-note" id="level-two-rules" hidden>Level 2: schedule all 6 trains in 3 minutes with 10 switch changes. Wrong settings cost 100 points and 10 seconds; each completed train earns 250 points, plus a time and unused-switch bonus at completion.</p>
       <p class="resource-rules-note" id="level-three-rules" hidden>Level 3: schedule all 8 services within 3 minutes. Arrival waves overlap at 11:02, 11:12, and 11:20; use all four platforms to keep trains moving safely. Earn +100 points per train when its arrival request and departure dispatch are each within 2 game minutes of schedule; trains already at a platform count as arrived. Same-platform conflicts remain blocked.</p>
-      <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services in 3 minutes while responding to random signal, platform, and track alerts. Each replay also draws heavy rain, dense fog, or night-time visibility. All conditions slow train movement and require extra safe spacing; fog demands the widest gap. Read the weather and visibility warnings, assign clear platforms, and retime affected trains by 5 minutes.</p>
+      <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services in 3 minutes while responding to random signal, platform, and track alerts. When a track closes, select an affected train and divert it to an open route, or hold it until the closure clears. Trains stop safely if their route becomes blocked; only one movement can use the switchyard at a time. Each replay also draws heavy rain, dense fog, or night-time visibility. All conditions slow train movement and require extra safe spacing; fog demands the widest gap. Read the weather and visibility warnings, assign clear platforms, and retime affected trains by 5 minutes.</p>
       <p class="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
@@ -1016,7 +1016,8 @@
           button.setAttribute("aria-pressed", String(train.id === selectedId));
           const trainClass = trainClasses[train.trainType];
           const routeText = currentLevel === 2 || currentLevel === 4
-            ? '<span>' + routeShortNames[train.requiredRoute] + '</span>' : "";
+            ? '<span>' + routeShortNames[trainRoute(train)] +
+              (train.reroutedRoute ? " · DIV" : "") + '</span>' : "";
           const platformText = train.status === "scheduled" && !train.platformAssigned ? "P?" : "P" + train.platform;
           const priorityChip = '<span class="priority-chip priority-' + train.trainType + '">' +
             trainClass.shortLabel + ' · ' + trainClass.priorityName + '</span>';
@@ -1054,7 +1055,9 @@
         const requiredRoute = document.getElementById("required-route-detail");
         requiredRoute.hidden = currentLevel !== 2 && currentLevel !== 4;
         if (currentLevel === 2 || currentLevel === 4) {
-          document.getElementById("detail-required-route").textContent = routeNames[train.requiredRoute];
+          document.getElementById("detail-required-route").textContent = train.reroutedRoute
+            ? routeNames[train.requiredRoute] + " → " + routeNames[train.reroutedRoute] + " (diverted)"
+            : routeNames[train.requiredRoute];
         }
         renderList();
         queueList.querySelectorAll(".queue-item").forEach((button) => {
@@ -1137,9 +1140,20 @@
           activeEmergency.type === "track" && activeEmergency.route === route;
       }
 
+      function trainRoute(train) {
+        return train.reroutedRoute || train.requiredRoute;
+      }
+
+      function canRerouteTrain(train) {
+        return currentLevel === 4 && activeEmergency && activeEmergency.type === "track" &&
+          train && trainRoute(train) === activeEmergency.route &&
+          ["scheduled", "approaching", "platform", "ready", "holding"].includes(train.status) &&
+          !(train.status === "holding" && train.resumeStatus === "departing" && train.x > 1036);
+      }
+
       function emergencyAffectsTrain(train) {
         if (currentLevel !== 4 || !activeEmergency) return false;
-        if (activeEmergency.type === "track") return train.requiredRoute === activeEmergency.route;
+        if (activeEmergency.type === "track") return trainRoute(train) === activeEmergency.route;
         return train.platform === activeEmergency.platform;
       }
 
@@ -1150,7 +1164,7 @@
           : "";
         if (activeEmergency.type === "track") {
           return routeNames[activeEmergency.route] + " is temporarily closed. " + train.name +
-            " must wait until " + formatGameTime(activeEmergency.endsAt) + "." + retimeHint;
+            " must be diverted to an open route or held until " + formatGameTime(activeEmergency.endsAt) + "." + retimeHint;
         }
         const platformAction = train.status === "scheduled"
           ? " Assign this arrival to another available platform."
@@ -1262,7 +1276,7 @@
         };
         event.description = type === "track"
           ? emergencyTypeLabels[type] + ": " + routeNames[event.route] + " is closed. Trains on this route are held until " +
-            formatGameTime(event.endsAt) + "; delay an affected service or wait for reopening."
+            formatGameTime(event.endsAt) + "; divert affected trains to an open route or wait for reopening."
           : emergencyTypeLabels[type] + ": Platform " + event.platform + " is unavailable until " +
             formatGameTime(event.endsAt) + ". Assign arrivals elsewhere or delay an affected service.";
         activeEmergency = event;
@@ -1291,7 +1305,7 @@
           updateNextMovement();
           showToast(emergencyTypeLabels[cleared.type] + " cleared.", false);
         }
-        if (!activeEmergency && emergencyTypeDeck.length && elapsed >= nextEmergencyAt && !movingTrain()) {
+        if (!activeEmergency && emergencyTypeDeck.length && elapsed >= nextEmergencyAt) {
           startEmergency();
         }
         if (completedSchedules >= requiredSchedules && !activeEmergency) finishGame("won");
@@ -1340,7 +1354,7 @@
       }
 
       function routeMatches(train) {
-        return (currentLevel !== 2 && currentLevel !== 4) || train.requiredRoute === selectedRoute;
+        return (currentLevel !== 2 && currentLevel !== 4) || trainRoute(train) === selectedRoute;
       }
 
       function isSignalSectionClear(platform) {
@@ -1364,7 +1378,7 @@
         const disruption = emergencyIssue(train);
         if (disruption) return disruption;
         if ((currentLevel === 2 || currentLevel === 4) && !routeMatches(train)) {
-          return train.name + " requires " + routeNames[train.requiredRoute] + ". Set the track switch before movement.";
+          return train.name + " requires " + routeNames[trainRoute(train)] + ". Set the track switch before movement.";
         }
         return environmentalSwitchIssue(train);
       }
@@ -1399,18 +1413,36 @@
 
       function setSwitchRoute(route) {
         if (gameState !== "playing" || (currentLevel !== 2 && currentLevel !== 4) ||
-          !Object.prototype.hasOwnProperty.call(routeNames, route) || emergencyAffectsRoute(route) || movingTrain()) return;
-        if (route === selectedRoute) return;
+          !Object.prototype.hasOwnProperty.call(routeNames, route) || emergencyAffectsRoute(route)) return;
         const train = trains.find((item) => item.id === selectedId);
-        const incorrect = Boolean(train && train.status !== "departed" && train.requiredRoute !== route);
+        const moving = movingTrain();
+        const heldTrainReroute = Boolean(train && moving && moving.id === train.id &&
+          train.status === "holding" && train.holdReason === "route" && canRerouteTrain(train));
+        if (moving && !heldTrainReroute) return;
+        const rerouting = canRerouteTrain(train);
+        if (route === selectedRoute && (!rerouting || train.reroutedRoute === route)) return;
+        const incorrect = Boolean(!rerouting && train && train.status !== "departed" && train.requiredRoute !== route);
         if (!spendSwitchOperation(incorrect)) return;
         const now = performance.now();
         switchFrom = switchOffsetAt(now);
         selectedRoute = route;
+        if (rerouting) train.reroutedRoute = route;
         switchTarget = routeOffsets[route];
         switchAnimationStart = now;
-        if (train && train.requiredRoute === route) markGuideStep("route");
-        updateControls();
+        if (train && trainRoute(train) === route) markGuideStep("route");
+        if (rerouting) {
+          if (train.status === "holding" && train.holdReason === "route") {
+            const resumeStatus = train.resumeStatus;
+            setTrainState(train, resumeStatus,
+              resumeStatus === "approaching" ? "Approaching Platform " + train.platform : "Departing toward east exit");
+          } else {
+            selectTrain(train.id);
+          }
+          updateNextMovement();
+          showToast(train.name + " diverted to " + routeNames[route] + ".", false);
+        } else {
+          updateControls();
+        }
       }
 
       function setPlatformRoute(platform) {
@@ -1531,30 +1563,48 @@
         arrivalButton.disabled = !canRequestArrival(train);
         dispatchButton.disabled = !canDispatch(train);
         document.getElementById("route-switch-panel").hidden = currentLevel !== 2 && currentLevel !== 4;
+        const heldTrainReroute = Boolean(train && moving && moving.id === train.id &&
+          train.status === "holding" && train.holdReason === "route" && canRerouteTrain(train));
         routeButtons.forEach((button) => {
           const route = button.dataset.route;
           const closed = currentLevel === 4 && emergencyAffectsRoute(route);
           button.disabled = !active || (currentLevel !== 2 && currentLevel !== 4) ||
-            Boolean(moving) || budgetEmpty || Boolean(closed);
+            (Boolean(moving) && !heldTrainReroute) || budgetEmpty || Boolean(closed);
           button.setAttribute("aria-pressed", String(route === selectedRoute));
           button.classList.toggle("closed", Boolean(closed));
-          button.textContent = routeNames[route] + (closed ? " · CLOSED" : "");
+          button.textContent = routeNames[route] + (closed ? " · CLOSED" :
+            (train && train.reroutedRoute === route ? " · DIVERSION" : ""));
         });
         document.getElementById("route-current").textContent = routeNames[selectedRoute] +
-          (currentLevel === 4 && emergencyAffectsRoute(selectedRoute) ? " · CLOSED" : "");
+          (currentLevel === 4 && emergencyAffectsRoute(selectedRoute)
+            ? " · CLOSED" : (train && train.reroutedRoute === selectedRoute ? " · DIVERSION" : ""));
         const routeHint = document.getElementById("route-switch-hint");
         if (currentLevel === 2 || currentLevel === 4) {
           if (moving) {
-            routeHint.textContent = moving.name + " is moving; the switch is locked until it clears.";
+            if (heldTrainReroute) {
+              routeHint.textContent = moving.name + " is stopped safely because " +
+                routeNames[activeEmergency.route] + " is closed. Select an open route to divert it, or wait for the closure to clear.";
+            } else if (currentLevel === 4 && activeEmergency && moving.status === "holding" &&
+              moving.holdReason === "route") {
+              routeHint.textContent = moving.name + " has stopped beyond the route switch. Keep it held until " +
+                formatGameTime(activeEmergency.endsAt) + ".";
+            } else {
+              routeHint.textContent = moving.name + " is moving; the switch is locked until it clears.";
+            }
           } else if (budgetEmpty) {
             routeHint.textContent = "No switch operations remain. Continue with the selected route or replay Level 2.";
+          } else if (canRerouteTrain(train)) {
+            routeHint.textContent = routeNames[activeEmergency.route] + " is closed until " +
+              formatGameTime(activeEmergency.endsAt) + ". Select an open route to divert " + train.name + ", or wait.";
           } else if (currentLevel === 4 && activeEmergency && activeEmergency.type === "track") {
             routeHint.textContent = routeNames[activeEmergency.route] + " is closed until " +
               formatGameTime(activeEmergency.endsAt) + ". Select an open route.";
-          } else if (train.requiredRoute === selectedRoute) {
+          } else if (train.reroutedRoute) {
+            routeHint.textContent = train.name + " is diverted to " + routeNames[train.reroutedRoute] + ".";
+          } else if (trainRoute(train) === selectedRoute) {
             routeHint.textContent = "Aligned for " + train.name + " · " + routeNames[selectedRoute] + ".";
           } else {
-            routeHint.textContent = train.name + " requires " + routeNames[train.requiredRoute] + ". Align before moving.";
+            routeHint.textContent = train.name + " requires " + routeNames[trainRoute(train)] + ". Align before moving.";
           }
         }
         platformButtons.forEach((button) => {
@@ -1597,7 +1647,16 @@
         } else if (train.status === "holding") {
           arrivalButton.textContent = "Arrival requested";
           dispatchButton.textContent = "Holding";
-          controlMessage.textContent = "Held for safe separation; movement resumes when the track clears.";
+          if (train.holdReason === "route" && canRerouteTrain(train)) {
+            controlMessage.textContent = "Train stopped safely because " + routeNames[activeEmergency.route] +
+              " is closed. Select an open route to divert it, or wait for the closure to clear.";
+          } else if (train.holdReason === "route" && emergencyIssue(train)) {
+            controlMessage.textContent = "Train stopped safely beyond the route switch. Keep it held until the route reopens.";
+          } else {
+            controlMessage.textContent = emergencyIssue(train)
+              ? "Train stopped safely. " + emergencyIssue(train)
+              : "Held for safe separation; movement resumes when the track clears.";
+          }
         } else if (train.status === "departing") {
           arrivalButton.textContent = "Arrival complete";
           dispatchButton.textContent = "Departing…";
@@ -1704,6 +1763,7 @@
         if (currentLevel === 3 || currentLevel === 4) {
           const signature = upcomingEvents.map((event) =>
             [event.train.id, event.timeLabel, event.arriving, event.train.status, event.train.platform, event.train.platformAssigned,
+              trainRoute(event.train),
               emergencyIssue(event.train)].join(":")
           ).join("|") + (activeEmergency ? ":" + activeEmergency.type + ":" + activeEmergency.platform + ":" + activeEmergency.route : "");
           if (signature !== lastQueueSignature) {
@@ -1743,7 +1803,9 @@
               title.textContent = event.train.name;
               details.textContent = event.train.destination + " · " + platformDescription + " · " +
                 trainClass.priorityName + " priority · stop " +
-                trainClass.dwellMinutes + "m · " + status + (disruption ? " · ALERT" : "");
+                trainClass.dwellMinutes + "m · " + status +
+                (event.train.reroutedRoute ? " · diverted via " + routeNames[event.train.reroutedRoute] : "") +
+                (disruption ? " · ALERT" : "");
               service.append(title, details);
               action.className = "queue-action";
               action.textContent = event.arriving ? "ARR" : "DEP";
@@ -1776,7 +1838,9 @@
             " · " + trainClass.priorityName + " priority";
         document.getElementById("next-event-time").textContent = upcoming.arriving ? train.arrivalTime : train.departureTime;
         document.getElementById("next-event-title").textContent = title;
-        document.getElementById("next-event-description").textContent = description;
+        document.getElementById("next-event-description").textContent = train.reroutedRoute
+          ? description + " · diverted via " + routeNames[train.reroutedRoute]
+          : description;
       }
 
       function updateHud() {
@@ -1825,10 +1889,12 @@
             : (levelFour
               ? "Check for signal or platform alerts before clearing signals and closing the crossing."
               : "Clear its signal, align the platform route, and close the crossing."),
-          route: "Align the switch with the selected train's required route.",
+          route: levelFour
+            ? "Align the selected train's route. If it is closed, divert the train to an open track or wait."
+            : "Align the switch with the selected train's required route.",
           arrival: "Request an arrival only when its scheduled time and platform are clear.",
           departure: levelFour
-            ? "Hold trains on closed routes, retime affected schedules, and dispatch when the alert clears."
+            ? "Reroute a train to an open track or wait for its route to reopen. Dispatch only when the full route is clear."
             : "Wait for the departure slot and make sure no train is ahead.",
           complete: levelFour
             ? "All safety steps covered. Finish every scheduled train and manage active emergencies."
@@ -1963,11 +2029,14 @@
         }
       }
 
-      function setTrainState(train, status, detail, resumeStatus) {
-        if (train.status === status && train.detail === detail && train.resumeStatus === resumeStatus) return;
+      function setTrainState(train, status, detail, resumeStatus, holdReason) {
+        const nextHoldReason = status === "holding" ? (holdReason || "separation") : "";
+        if (train.status === status && train.detail === detail &&
+          train.resumeStatus === resumeStatus && train.holdReason === nextHoldReason) return;
         train.status = status;
         train.detail = detail;
         train.resumeStatus = resumeStatus;
+        train.holdReason = nextHoldReason;
         renderList();
         if (train.id === selectedId) selectTrain(train.id);
       }
@@ -2250,7 +2319,7 @@
           (train.status === "holding" && train.resumeStatus === "departing");
         if ((currentLevel !== 2 && currentLevel !== 4) || !departing || train.x <= 1036) return baseY;
         const progress = Math.max(0, Math.min(1, (train.x - 1036) / 160));
-        return baseY + routeOffsets[train.requiredRoute] * progress;
+        return baseY + routeOffsets[trainRoute(train)] * progress;
       }
 
       function drawWeatherEffects(timestamp) {
@@ -2422,6 +2491,14 @@
               if (gameState !== "playing") return;
               const phase = train.status === "holding" ? train.resumeStatus : train.status;
               if (phase !== "approaching" && phase !== "departing") return;
+              if (currentLevel === 4 && emergencyAffectsTrain(train)) {
+                const routeClosure = activeEmergency.type === "track";
+                const holdDetail = routeClosure
+                  ? "Stopped safely because " + routeNames[activeEmergency.route] + " is closed."
+                  : "Stopped safely because Platform " + activeEmergency.platform + " is affected.";
+                setTrainState(train, "holding", holdDetail, phase, routeClosure ? "route" : "emergency");
+                return;
+              }
 
               const distance = delta * speed * weatherProfiles[currentWeather].movementMultiplier *
                 (phase === "approaching" ? 68 : 100);
