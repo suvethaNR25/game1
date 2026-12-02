@@ -113,6 +113,7 @@
     .mission-hud.level-four { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(82px, 116px)) repeat(4, auto); }
     .mission-hud.level-five { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(76px, 105px)) repeat(4, auto); }
     .mission-hud.level-six { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(76px, 105px)) repeat(5, auto); }
+    .mission-hud.level-seven { grid-template-columns: minmax(145px, 1fr) repeat(4, minmax(76px, 105px)) repeat(6, auto); }
     .mission-title, .mission-metric, .level-unlock, .level-status {
       display: flex;
       min-height: 58px;
@@ -560,6 +561,7 @@
       .mission-hud.level-four { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(60px, 1fr)) repeat(4, auto); }
       .mission-hud.level-five { grid-template-columns: minmax(120px, 1fr) repeat(4, minmax(55px, 1fr)) repeat(4, auto); }
       .mission-hud.level-six { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .mission-hud.level-seven { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       .guide-steps { grid-template-columns: repeat(3, 1fr); }
       .guide-steps.level-two { grid-template-columns: repeat(3, 1fr); }
     }
@@ -574,6 +576,7 @@
       .mission-hud.level-four { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-five { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-six { grid-template-columns: repeat(4, 1fr); }
+      .mission-hud.level-seven { grid-template-columns: repeat(4, 1fr); }
       .mission-title { grid-column: span 2; }
       .level-unlock, .level-status { grid-column: span 2; }
       .side-panel { display: grid; grid-template-columns: 1fr; }
@@ -599,6 +602,7 @@
       .mission-hud.level-four { grid-template-columns: repeat(2, 1fr); }
       .mission-hud.level-five { grid-template-columns: repeat(2, 1fr); }
       .mission-hud.level-six { grid-template-columns: repeat(2, 1fr); }
+      .mission-hud.level-seven { grid-template-columns: repeat(2, 1fr); }
       .mission-title, .level-unlock, .level-status { grid-column: span 2; }
       .guide-heading { align-items: flex-start; flex-direction: column; }
       .guide-hint { text-align: left; }
@@ -654,6 +658,7 @@
       <button class="level-unlock" id="level-four-button" type="button" hidden>Level 4 · Locked</button>
       <button class="level-unlock" id="level-five-button" type="button" hidden>Level 5 · Locked</button>
       <button class="level-unlock" id="level-six-button" type="button" hidden>Level 6 · Locked</button>
+      <button class="level-unlock" id="level-seven-button" type="button" hidden>Level 7 · Locked</button>
     </section>
 
     <section class="main-grid" aria-label="Station control">
@@ -815,6 +820,7 @@
       <p class="resource-rules-note" id="level-four-rules" hidden>Level 4: schedule all 8 services before the strict 3-minute timer expires. Signal failures, platform blockages, and track closures can overlap; when a route closes, divert an affected train to an open route before it reaches the junction or hold it until the route reopens. Only one train may move at a time. Weather also changes each replay: heavy rain, dense fog, or night visibility slows trains and increases safe spacing. Resolve all 3 alerts for +150 points each, then finish the schedule to unlock Level 5.</p>
       <p class="resource-rules-note" id="level-five-rules" hidden>Level 5: manage 10 services across six platforms and six interlocking routes. Balance express, local, and freight priorities against each train's departure deadline; early-deadline trains take precedence, with service priority breaking ties. Depart by the deadline for +50 points, or dispatch late for a 100-point penalty. Only one train may move at a time.</p>
       <p class="resource-rules-note" id="level-six-rules" hidden>Level 6: coordinate 12 overlapping arrival requests across six platforms and six routes. Assign each request to an available platform, protect each movement with the right signal and track switches, and dispatch by its deadline. You have 24 total switch operations for signals, platform routes, the crossing, and interlocking routes; plan ahead, because no more changes are available once the budget runs out. Only one train may move at a time.</p>
+      <p class="resource-rules-note" id="level-seven-rules" hidden>Level 7: the final 14-train timetable combines six-platform and six-route interlocking, priority deadlines, changing weather, four overlapping disruptions, and a 30-operation switch budget. Each train earns an accuracy bonus only when both its arrival request and departure dispatch land within two game minutes of schedule. Resolve every alert and safely complete all services; the final score reports your accuracy and on-time performance.</p>
       <p class="priority-rules-note" id="priority-rules-note">Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.</p>
     </section>
 
@@ -977,15 +983,38 @@
           x: 180, detail: "Waiting for arrival slot"
         })
       ]);
+      const levelSevenTrains = levelSixTrains.slice(0, 12).map((train, index) =>
+        Object.assign({}, train, {
+          arrivalTime: ["16:02", "16:02", "16:03", "16:10", "16:10", "16:11", "16:18", "16:18", "16:19", "16:26", "16:26", "16:27"][index],
+          departureTime: ["16:22", "16:34", "16:46", "16:58", "17:10", "17:22", "17:34", "17:46", "17:58", "18:10", "18:22", "18:34"][index],
+          deadlineTime: ["16:55", "17:07", "17:19", "17:31", "17:43", "17:55", "18:07", "18:19", "18:31", "18:43", "18:55", "19:07"][index],
+          status: "scheduled",
+          x: 180,
+          detail: "Waiting for final timetable slot"
+        })).concat([
+        Object.assign({}, levelFiveTrains[8], {
+          id: "813", name: "Freight 813", platform: 5, arrivalTime: "16:34",
+          departureTime: "18:46", deadlineTime: "19:45", status: "scheduled",
+          x: 180, detail: "Waiting for final timetable slot"
+        }),
+        Object.assign({}, levelFiveTrains[9], {
+          id: "905", name: "Express 905", platform: 6, arrivalTime: "16:35",
+          departureTime: "18:58", deadlineTime: "20:05", status: "scheduled",
+          x: 180, detail: "Waiting for final timetable slot"
+        })
+      ]);
       const trains = initialTrains.map((train) =>
         Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train));
       const levelDuration = 180;
       const levelFiveDuration = 240;
       const levelSixDuration = 300;
+      const levelSevenDuration = 480;
       const levelThreeAccuracyWindowSeconds = 120;
       const levelThreeAccuracyBonus = 100;
+      const levelSevenAccuracyBonus = 150;
       const switchOperationLimit = 10;
       const levelSixSwitchOperationLimit = 24;
+      const levelSevenSwitchOperationLimit = 30;
       const switchPenaltyPoints = 100;
       const switchPenaltySeconds = 10;
       let requiredSchedules = trains.length;
@@ -1017,6 +1046,7 @@
       let levelFourUnlocked = false;
       let levelFiveUnlocked = false;
       let levelSixUnlocked = false;
+      let levelSevenUnlocked = false;
       let currentWeather = "clear";
       let activeEmergencies = [];
       let emergencyTypeDeck = [];
@@ -1074,15 +1104,28 @@
       const routeButtons = Array.from(document.querySelectorAll(".route-choice"));
 
       function usesInterlockingRoutes() {
-        return currentLevel === 2 || currentLevel === 4 || currentLevel === 5 || currentLevel === 6;
+        return currentLevel === 2 || currentLevel === 4 || currentLevel === 5 || currentLevel === 6 || currentLevel === 7;
       }
 
       function usesDeadlines() {
-        return currentLevel === 5 || currentLevel === 6;
+        return currentLevel === 5 || currentLevel === 6 || currentLevel === 7;
       }
 
       function switchOperationBudget() {
-        return currentLevel === 6 ? levelSixSwitchOperationLimit : switchOperationLimit;
+        return currentLevel === 7 ? levelSevenSwitchOperationLimit :
+          (currentLevel === 6 ? levelSixSwitchOperationLimit : switchOperationLimit);
+      }
+
+      function usesEmergencySystem() {
+        return currentLevel === 4 || currentLevel === 7;
+      }
+
+      function emergencyChallengeCount() {
+        return currentLevel === 7 ? 4 : 3;
+      }
+
+      function usesAccuracyScoring() {
+        return currentLevel === 3 || currentLevel === 7;
       }
 
       function trainIcon() {
@@ -1204,13 +1247,13 @@
       }
 
       function resetWeatherCondition() {
-        currentWeather = currentLevel === 4 ? weatherTypes[randomInteger(0, weatherTypes.length - 1)] : "clear";
+        currentWeather = usesEmergencySystem() ? weatherTypes[randomInteger(0, weatherTypes.length - 1)] : "clear";
         updateWeatherIndicators();
       }
 
       function updateWeatherIndicators() {
         const profile = weatherProfiles[currentWeather];
-        const active = currentLevel === 4 && currentWeather !== "clear";
+        const active = usesEmergencySystem() && currentWeather !== "clear";
         serviceStatus.textContent = active ? profile.chip : "Day service";
         serviceChip.classList.toggle("weather-alert", active);
         serviceChip.setAttribute("aria-label", active ? profile.name + " weather alert" : "Day service");
@@ -1227,12 +1270,12 @@
       }
 
       function emergencyAffectsPlatform(platform) {
-        return currentLevel === 4 && activeEmergencies.some((event) =>
+        return usesEmergencySystem() && activeEmergencies.some((event) =>
           (event.type === "signal" || event.type === "platform") && event.platform === platform);
       }
 
       function emergencyAffectsRoute(route) {
-        return currentLevel === 4 && activeEmergencies.some((event) =>
+        return usesEmergencySystem() && activeEmergencies.some((event) =>
           event.type === "track" && event.route === route);
       }
 
@@ -1250,7 +1293,7 @@
       }
 
       function emergenciesAffectingTrain(train) {
-        if (currentLevel !== 4 || !train) return [];
+        if (!usesEmergencySystem() || !train) return [];
         return activeEmergencies.filter((event) => event.type === "track"
           ? trainRoute(train) === event.route
           : train.platform === event.platform);
@@ -1329,7 +1372,7 @@
       }
 
       function updateEmergencyClock() {
-        if (currentLevel !== 4) return;
+        if (!usesEmergencySystem()) return;
         let label = "";
         if (activeEmergencies.length) {
           const nextToClear = activeEmergencies.reduce((soonest, event) =>
@@ -1339,15 +1382,15 @@
           const minutes = Math.max(0, Math.ceil((nextEmergencyAt - elapsed) / 60));
           label = "Next alert in " + minutes + "m";
         } else {
-          label = levelFourChallengesComplete() ? "All alerts cleared" :
-            "Alerts resolved " + emergencyEventsCleared + "/3";
+          label = emergencyChallengesComplete() ? "All alerts cleared" :
+            "Alerts resolved " + emergencyEventsCleared + "/" + emergencyChallengeCount();
         }
         if (emergencyClock.textContent !== label) emergencyClock.textContent = label;
       }
 
       function renderEmergencyPanel() {
-        emergencyPanel.hidden = currentLevel !== 4;
-        if (currentLevel !== 4) {
+        emergencyPanel.hidden = !usesEmergencySystem();
+        if (!usesEmergencySystem()) {
           emergencyRetimeButton.hidden = true;
           return;
         }
@@ -1358,11 +1401,11 @@
           emergencyWarning.textContent = activeEmergencies.map((event) => event.description).join("\n");
           emergencyClear.textContent = "";
         } else {
-          emergencyClear.textContent = levelFourChallengesComplete()
-            ? "All three disruptions have cleared. +" + emergencyBonusPoints + " response bonus points."
+          emergencyClear.textContent = emergencyChallengesComplete()
+            ? "All " + emergencyChallengeCount() + " disruptions have cleared. +" + emergencyBonusPoints + " response bonus points."
             : (emergencyTypeDeck.length
               ? "No active disruption. Keep an eye on the alert timer."
-              : "No active disruption. Alerts resolved: " + emergencyEventsCleared + "/3.");
+              : "No active disruption. Alerts resolved: " + emergencyEventsCleared + "/" + emergencyChallengeCount() + ".");
         }
         emergencyHistoryList.innerHTML = "";
         emergencyHistory.forEach((entry) => {
@@ -1376,12 +1419,14 @@
 
       function resetEmergencySystem() {
         activeEmergencies = [];
-        emergencyTypeDeck = currentLevel === 4 ? shuffleEmergencyTypes() : [];
+        emergencyTypeDeck = usesEmergencySystem()
+          ? (currentLevel === 7 ? shuffleEmergencyTypes().concat("signal") : shuffleEmergencyTypes())
+          : [];
         emergencyHistory = [];
         emergencyEventsTriggered = 0;
         emergencyEventsCleared = 0;
         emergencyBonusPoints = 0;
-        nextEmergencyAt = currentLevel === 4 ? elapsed + randomInteger(3, 4) * 60 : Infinity;
+        nextEmergencyAt = usesEmergencySystem() ? elapsed + randomInteger(3, 4) * 60 : Infinity;
         renderEmergencyPanel();
       }
 
@@ -1391,8 +1436,10 @@
         const duration = randomInteger(8, 10) * 60;
         const event = {
           type: type,
-          platform: randomInteger(1, 4),
-          route: ["mainline", "branch", "freight"][randomInteger(0, 2)],
+          platform: randomInteger(1, usesEmergencySystem() ? platformNumbers.length : 4),
+          route: (currentLevel >= 5
+            ? ["mainline", "branch", "freight", "north", "east", "harbor"]
+            : ["mainline", "branch", "freight"])[randomInteger(0, currentLevel >= 5 ? 5 : 2)],
           endsAt: elapsed + duration
         };
         event.description = type === "track"
@@ -1416,7 +1463,7 @@
       }
 
       function advanceEmergencySystem() {
-        if (currentLevel !== 4 || gameState !== "playing") return;
+        if (!usesEmergencySystem() || gameState !== "playing") return;
         const clearedEvents = activeEmergencies.filter((event) => elapsed >= event.endsAt);
         if (clearedEvents.length) {
           activeEmergencies = activeEmergencies.filter((event) => elapsed < event.endsAt);
@@ -1440,12 +1487,13 @@
         if (emergencyTypeDeck.length && elapsed >= nextEmergencyAt) {
           startEmergency();
         }
-        if (completedSchedules >= requiredSchedules && levelFourChallengesComplete()) finishGame("won");
+        if (completedSchedules >= requiredSchedules && emergencyChallengesComplete()) finishGame("won");
         updateEmergencyClock();
       }
 
-      function levelFourChallengesComplete() {
-        return emergencyEventsTriggered === 3 && emergencyEventsCleared === 3 &&
+      function emergencyChallengesComplete() {
+        return emergencyEventsTriggered === emergencyChallengeCount() &&
+          emergencyEventsCleared === emergencyChallengeCount() &&
           emergencyTypeDeck.length === 0 && activeEmergencies.length === 0;
       }
 
@@ -1532,7 +1580,7 @@
       }
 
       function spendSwitchOperation(incorrect) {
-        if (currentLevel !== 2 && currentLevel !== 6) return true;
+        if (currentLevel !== 2 && currentLevel !== 6 && currentLevel !== 7) return true;
         if (switchOperationsRemaining <= 0) {
           showToast("Switch operation limit reached. No switch was changed.");
           return false;
@@ -1674,13 +1722,13 @@
         const movementBlocker = movementBlockingTrain(train);
         const priorityBlocker = train.status === "platform" || train.status === "ready"
           ? priorityDepartureBlocker(train) : null;
-        const budgetEmpty = (currentLevel === 2 || currentLevel === 6) && switchOperationsRemaining <= 0;
+        const budgetEmpty = (currentLevel === 2 || currentLevel === 6 || currentLevel === 7) && switchOperationsRemaining <= 0;
         const switchesLocked = !active || Boolean(moving) || budgetEmpty;
         pauseButton.disabled = !active;
         signalSwitchButtons.forEach((button) => {
           const platform = Number(button.dataset.signalPlatform);
           const clear = signalSwitches[platform];
-          const failed = currentLevel === 4 && Boolean(emergencyForPlatform(platform, "signal"));
+          const failed = usesEmergencySystem() && Boolean(emergencyForPlatform(platform, "signal"));
           const disrupted = emergencyAffectsPlatform(platform);
           button.disabled = !active || budgetEmpty || Boolean(disrupted) ||
             (currentLevel === 3 ? movementOnPlatform(platform) : Boolean(moving));
@@ -1722,10 +1770,10 @@
           train.status === "holding" && train.holdReason === "route" && canRerouteTrain(train));
         routeButtons.forEach((button) => {
           const route = button.dataset.route;
-          button.hidden = currentLevel === 5 || currentLevel === 6
+          button.hidden = currentLevel === 5 || currentLevel === 6 || currentLevel === 7
             ? !["mainline", "branch", "freight", "north", "east", "harbor"].includes(route)
             : !["mainline", "branch", "freight"].includes(route);
-          const closed = currentLevel === 4 && emergencyAffectsRoute(route);
+          const closed = usesEmergencySystem() && emergencyAffectsRoute(route);
           button.disabled = !active || !usesInterlockingRoutes() ||
             (Boolean(moving) && !heldTrainReroute) || budgetEmpty || Boolean(closed);
           button.setAttribute("aria-pressed", String(route === selectedRoute));
@@ -1734,7 +1782,7 @@
             (train && train.reroutedRoute === route ? " · DIVERSION" : ""));
         });
         document.getElementById("route-current").textContent = routeNames[selectedRoute] +
-          (currentLevel === 4 && emergencyAffectsRoute(selectedRoute)
+          (usesEmergencySystem() && emergencyAffectsRoute(selectedRoute)
             ? " · CLOSED" : (train && train.reroutedRoute === selectedRoute ? " · DIVERSION" : ""));
         const routeHint = document.getElementById("route-switch-hint");
         if (usesInterlockingRoutes()) {
@@ -1743,7 +1791,7 @@
               const trackClosure = trackClosureForTrain(moving);
               routeHint.textContent = moving.name + " is stopped safely because " +
                 routeNames[trackClosure.route] + " is closed. Select an open route to divert it, or wait for the closure to clear.";
-            } else if (currentLevel === 4 && trackClosureForTrain(moving) && moving.status === "holding" &&
+            } else if (usesEmergencySystem() && trackClosureForTrain(moving) && moving.status === "holding" &&
               moving.holdReason === "route") {
               const trackClosure = trackClosureForTrain(moving);
               routeHint.textContent = moving.name + " has stopped beyond the route switch. Keep it held until " +
@@ -1759,7 +1807,7 @@
             const trackClosure = trackClosureForTrain(train);
             routeHint.textContent = routeNames[trackClosure.route] + " is closed until " +
               formatGameTime(trackClosure.endsAt) + ". Select an open route to divert " + train.name + ", or wait.";
-          } else if (currentLevel === 4 && activeEmergencies.some((event) => event.type === "track")) {
+          } else if (usesEmergencySystem() && activeEmergencies.some((event) => event.type === "track")) {
             const trackClosure = activeEmergencies.find((event) => event.type === "track");
             routeHint.textContent = routeNames[trackClosure.route] + " is closed until " +
               formatGameTime(trackClosure.endsAt) + ". Select an open route.";
@@ -1890,7 +1938,7 @@
         if (currentLevel === 3 && moving && moving.platform !== train.platform && !movementBlocker) {
           controlMessage.textContent += " Parallel movement on Platform " + train.platform + " is allowed.";
         }
-        if (currentLevel === 4 && currentWeather !== "clear") {
+        if (usesEmergencySystem() && currentWeather !== "clear") {
           controlMessage.textContent += " " + weatherProfiles[currentWeather].warning + ".";
         }
       }
@@ -1898,8 +1946,8 @@
       function updateSignalStatus() {
         platformNumbers.forEach((platform) => {
           const clear = isSignalClear(platform);
-          const signalFailure = currentLevel === 4 ? emergencyForPlatform(platform, "signal") : null;
-          const platformBlock = currentLevel === 4 ? emergencyForPlatform(platform, "platform") : null;
+          const signalFailure = usesEmergencySystem() ? emergencyForPlatform(platform, "signal") : null;
+          const platformBlock = usesEmergencySystem() ? emergencyForPlatform(platform, "platform") : null;
           const platformBlocked = Boolean(signalFailure || platformBlock);
           const platformEmergency = signalFailure || platformBlock;
           const lamp = document.getElementById("platform-" + platform + "-lamp");
@@ -1923,8 +1971,8 @@
             !platformNumbers.includes(platform);
         });
         const westClear = isSignalClear(1);
-        const westSignalFailure = currentLevel === 4 ? emergencyForPlatform(1, "signal") : null;
-        const westPlatformBlock = currentLevel === 4 ? emergencyForPlatform(1, "platform") : null;
+        const westSignalFailure = usesEmergencySystem() ? emergencyForPlatform(1, "signal") : null;
+        const westPlatformBlock = usesEmergencySystem() ? emergencyForPlatform(1, "platform") : null;
         const westPlatformBlocked = emergencyAffectsPlatform(1);
         document.getElementById("west-approach-lamp").className = "signal-lamp" +
           (westSignalFailure ? " failed" : (westClear ? "" : " caution"));
@@ -1947,8 +1995,8 @@
           .sort((a, b) => a.time - b.time ||
             trainClasses[a.train.trainType].priority - trainClasses[b.train.trainType].priority ||
             a.train.id.localeCompare(b.train.id));
-        queuePanel.hidden = currentLevel !== 3 && currentLevel !== 4 && currentLevel !== 5 && currentLevel !== 6;
-        if (currentLevel === 3 || currentLevel === 4 || currentLevel === 5 || currentLevel === 6) {
+        queuePanel.hidden = currentLevel !== 3 && currentLevel !== 4 && currentLevel !== 5 && currentLevel !== 6 && currentLevel !== 7;
+        if (currentLevel === 3 || currentLevel === 4 || currentLevel === 5 || currentLevel === 6 || currentLevel === 7) {
           const signature = upcomingEvents.map((event) =>
             [event.train.id, event.timeLabel, event.arriving, event.train.status, event.train.platform, event.train.platformAssigned,
               trainRoute(event.train),
@@ -2043,27 +2091,31 @@
         scoreNode.textContent = String(levelScore);
         scoreNode.parentElement.classList.toggle("penalty", levelScore < 0);
         scheduleCounter.textContent = completedSchedules + " / " + requiredSchedules;
-        accuracyMetric.hidden = currentLevel !== 3;
+        accuracyMetric.hidden = !usesAccuracyScoring();
         accuracyCounter.textContent = accurateSchedules + " / " + requiredSchedules;
-        emergencyMetric.hidden = currentLevel !== 4;
-        emergencyCounter.textContent = emergencyEventsCleared + " / 3";
+        emergencyMetric.hidden = !usesEmergencySystem();
+        emergencyCounter.textContent = emergencyEventsCleared + " / " + emergencyChallengeCount();
         const deadlineMetric = document.getElementById("deadline-metric");
         deadlineMetric.hidden = !usesDeadlines();
         document.getElementById("deadline-counter").textContent = onTimeDepartures + " / " + requiredSchedules;
         switchOperationsNode.textContent = switchOperationsRemaining + " / " + switchOperationBudget();
-        switchOperationsMetric.hidden = currentLevel !== 2 && currentLevel !== 6;
-        switchOperationsMetric.classList.toggle("low", (currentLevel === 2 || currentLevel === 6) && switchOperationsRemaining <= 3);
+        switchOperationsMetric.hidden = currentLevel !== 2 && currentLevel !== 6 && currentLevel !== 7;
+        switchOperationsMetric.classList.toggle("low", (currentLevel === 2 || currentLevel === 6 || currentLevel === 7) && switchOperationsRemaining <= 3);
         document.getElementById("mission-hud").classList.toggle("level-two", currentLevel === 2);
         document.getElementById("mission-hud").classList.toggle("level-three", currentLevel === 3);
         document.getElementById("mission-hud").classList.toggle("level-four", currentLevel === 4);
         document.getElementById("mission-hud").classList.toggle("level-five", currentLevel === 5);
         document.getElementById("mission-hud").classList.toggle("level-six", currentLevel === 6);
-        document.getElementById("mission-hud").setAttribute("aria-label",
-          currentLevel === 2 ? "Level 2 resources and progress" :
-            (currentLevel === 3 ? "Level 3 accuracy, queue and progress" :
-              (currentLevel === 4 ? "Level 4 emergencies and progress" :
-                (currentLevel === 5 ? "Level 5 deadline and progress" :
-                  (currentLevel === 6 ? "Level 6 resource, deadline and progress" : "Level 1 progress")))));
+        document.getElementById("mission-hud").classList.toggle("level-seven", currentLevel === 7);
+        const progressLabels = {
+          2: "Level 2 resources and progress",
+          3: "Level 3 accuracy, queue and progress",
+          4: "Level 4 emergencies and progress",
+          5: "Level 5 deadline and progress",
+          6: "Level 6 resource, deadline and progress",
+          7: "Level 7 final challenge progress"
+        };
+        document.getElementById("mission-hud").setAttribute("aria-label", progressLabels[currentLevel] || "Level 1 progress");
         const levelFourButton = document.getElementById("level-four-button");
         levelFourButton.hidden = !levelFourUnlocked;
         levelFourButton.disabled = currentLevel === 4 || !levelFourUnlocked;
@@ -2079,6 +2131,11 @@
         levelSixButton.disabled = currentLevel === 6 || !levelSixUnlocked;
         levelSixButton.classList.toggle("unlocked", levelSixUnlocked && currentLevel !== 6);
         levelSixButton.textContent = currentLevel === 6 ? "Level 6 · Active" : "Level 6 · Unlocked";
+        const levelSevenButton = document.getElementById("level-seven-button");
+        levelSevenButton.hidden = !levelSevenUnlocked;
+        levelSevenButton.disabled = currentLevel === 7 || !levelSevenUnlocked;
+        levelSevenButton.classList.toggle("unlocked", levelSevenUnlocked && currentLevel !== 7);
+        levelSevenButton.textContent = currentLevel === 7 ? "Level 7 · Active" : "Level 7 · Unlocked";
       }
 
       function updateTutorial() {
@@ -2086,49 +2143,60 @@
         const levelFour = currentLevel === 4;
         const levelFive = currentLevel === 5;
         const levelSix = currentLevel === 6;
-        const routeRequired = currentLevel === 2 || levelFour || levelFive || levelSix;
-        const advancedQueue = levelThree || levelFour || levelFive || levelSix;
+        const levelSeven = currentLevel === 7;
+        const routeRequired = currentLevel === 2 || levelFour || levelFive || levelSix || levelSeven;
+        const advancedQueue = levelThree || levelFour || levelFive || levelSix || levelSeven;
         const steps = routeRequired
           ? ["select", "platform", "safety", "route", "arrival", "departure"]
           : ["select", "platform", "safety", "arrival", "departure"];
         const copy = {
-          select: levelSix
+          select: levelSeven
+            ? "Balance all 14 requests, changing conditions, emergencies, and deadlines."
+            : (levelSix
             ? "Compare the overlapping arrival requests, deadlines, and available platforms."
             : (levelFive
             ? "Compare the service priorities and departure deadlines in the timetable."
-            : (advancedQueue ? "Check the upcoming queue and active alerts, then select a train." : "Start by selecting a train in the schedule.")),
+            : (advancedQueue ? "Check the upcoming queue and active alerts, then select a train." : "Start by selecting a train in the schedule."))),
           platform: "For an arrival, assign a platform that is not occupied.",
           safety: levelThree
             ? "Clear each platform signal and close the crossing. Separate platforms can move in parallel."
-            : (levelSix
+            : (levelSeven
+              ? "Weather and overlapping emergencies can disrupt any platform or route; conserve the shared switch budget."
+              : (levelSix
               ? "Conserve the shared switch budget while aligning the platform, signal, and crossing."
               : (levelFour
               ? "Check for signal or platform alerts before clearing signals and closing the crossing."
               : (levelFive
                 ? "Check route alignment and platform occupancy, clear its signal, and close the crossing."
-                : "Clear its signal, align the platform route, and close the crossing."))),
-          route: levelSix
+                : "Clear its signal, align the platform route, and close the crossing.")))),
+          route: levelSeven
+            ? "Divert around closures only when safe; six routes share a limited interlocking budget."
+            : (levelSix
             ? "Align the required route and plan ahead; every interlocking change spends a limited operation."
             : (levelFive
             ? "Route the train through the correct interlocking: Main, Lake, Freight, North, East, or Harbor."
             : (levelFour
             ? "Align the selected train's route. If it is closed, divert the train to an open track or wait."
-            : "Align the switch with the selected train's required route.")),
+            : "Align the switch with the selected train's required route."))),
           arrival: "Request an arrival only when its scheduled time and platform are clear.",
-          departure: levelSix
+          departure: levelSeven
+            ? "Prioritize ready trains by deadline, protect minimum stops, and hit both schedule windows accurately."
+            : (levelSix
             ? "Resolve conflicting arrivals and departures in deadline order; only one train can move at a time."
             : (levelFive
             ? "Protect the earliest deadline first; priority breaks ties. Dispatch by its deadline for a bonus."
             : (levelFour
             ? "Reroute a train to an open track or wait for its route to reopen. Dispatch only when the full route is clear."
-            : "Wait for the departure slot and make sure no train is ahead.")),
-          complete: levelSix
+            : "Wait for the departure slot and make sure no train is ahead."))),
+          complete: levelSeven
+            ? "Safely finish all 14 trains and four alerts. Your final score reflects accurate arrivals, departures, deadlines, and resource use."
+            : (levelSix
             ? "Complete all 12 services safely, meet their deadlines, and conserve switch operations."
             : (levelFive
             ? "All safety steps covered. Complete all 10 services and meet as many departure deadlines as possible."
             : (levelFour
             ? "All safety steps covered. Finish every scheduled train and manage active emergencies."
-            : "All safety steps covered. Finish every scheduled train to win Level " + currentLevel + ".")),
+            : "All safety steps covered. Finish every scheduled train to win Level " + currentLevel + "."))),
         };
         const routeStep = document.getElementById("guide-route");
         const guideSteps = document.getElementById("guide-steps");
@@ -2137,12 +2205,15 @@
         document.getElementById("level-four-rules").hidden = !levelFour;
         document.getElementById("level-five-rules").hidden = !levelFive;
         document.getElementById("level-six-rules").hidden = !levelSix;
-        document.getElementById("priority-rules-note").textContent = levelFive || levelSix
+        document.getElementById("level-seven-rules").hidden = !levelSeven;
+        document.getElementById("priority-rules-note").textContent = levelFive || levelSix || levelSeven
           ? "Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). Departure deadlines take precedence; service priority breaks deadline ties. Every train must complete its minimum stop."
           : "Priority order: passenger express (highest, 2-minute stop), local (standard, 4-minute stop), then freight (lowest, 6-minute stop). A ready higher-priority train takes precedence when departure windows conflict; every train must complete its minimum stop.";
         routeStep.hidden = !routeRequired;
         guideSteps.classList.toggle("level-two", routeRequired);
-        document.getElementById("guide-heading").textContent = levelSix
+        document.getElementById("guide-heading").textContent = levelSeven
+          ? "Level 7 guide · Ultimate operations"
+          : (levelSix
           ? "Level 6 guide · Peak-hour interlocking"
           : (levelFive
           ? "Level 5 guide · Interlocking timetable"
@@ -2150,7 +2221,7 @@
           ? "Level 3 guide · Rush-hour queue"
           : (levelFour
             ? "Level 4 guide · Emergency response"
-            : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements"))));
+            : (currentLevel === 2 ? "Level 2 guide · Route the switchyard" : "Level 1 guide · Safe train movements")))));
         const stepNumbers = routeRequired
           ? { select: 1, platform: 2, safety: 3, route: 4, arrival: 5, departure: 6 }
           : { select: 1, platform: 2, safety: 3, arrival: 4, departure: 5 };
@@ -2225,9 +2296,24 @@
             requiredSchedules + " · Deadline bonuses and late penalties are included in the score. Level 6 unlocked!";
           updateHud();
         } else if (won && currentLevel === 6) {
+          levelSevenUnlocked = true;
           scoreBreakdown = " On-time departures: " + onTimeDepartures + "/" +
             requiredSchedules + " · Switch operations remaining: " + switchOperationsRemaining + "/" +
-            levelSixSwitchOperationLimit + ".";
+            levelSixSwitchOperationLimit + ". Level 7 unlocked!";
+          updateHud();
+        } else if (won && currentLevel === 7) {
+          const baseScore = completedSchedules * 250;
+          const accuracyBonus = accurateSchedules * levelSevenAccuracyBonus;
+          const timeBonus = Math.floor(levelTimeRemaining) * 5;
+          const switchBonus = switchOperationsRemaining * 25;
+          levelScore += timeBonus + switchBonus;
+          const accuracyRate = Math.round(accurateSchedules / requiredSchedules * 100);
+          scoreBreakdown = " Accuracy: " + accurateSchedules + "/" + requiredSchedules +
+            " (" + accuracyRate + "%, +" + accuracyBonus + ") · On-time departures: " +
+            onTimeDepartures + "/" + requiredSchedules + " · Alerts cleared: " +
+            emergencyEventsCleared + "/" + emergencyChallengeCount() + " · Time bonus: +" +
+            timeBonus + " · Unused switches: +" + switchBonus + ".";
+          updateHud();
         }
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
@@ -2235,15 +2321,20 @@
         document.getElementById("result-message").textContent = won
           ? "All " + requiredSchedules + " scheduled trains reached their destinations safely." + scoreBreakdown
           : ((reason ? reason + " " : "") + "You scheduled " + completedSchedules + " of " + requiredSchedules + " trains. Try again and watch the clock.");
-        document.getElementById("result-score").textContent = "Final score: " + levelScore;
-        document.getElementById("continue-level").hidden = !won || currentLevel === 6;
+        const accuracyRate = requiredSchedules ? Math.round(accurateSchedules / requiredSchedules * 100) : 0;
+        document.getElementById("result-score").textContent = currentLevel === 7
+          ? "Final performance score: " + levelScore + " · Accuracy: " + accurateSchedules + "/" +
+            requiredSchedules + " (" + accuracyRate + "%)"
+          : "Final score: " + levelScore;
+        document.getElementById("continue-level").hidden = !won || currentLevel === 7;
         document.getElementById("retry-level").textContent = "Replay Level " + currentLevel;
         if (won) {
           document.getElementById("continue-level").textContent = currentLevel === 1
             ? "Start Level 2"
             : (currentLevel === 2 ? "Start Level 3" : (currentLevel === 3
               ? "Start Level 4" : (currentLevel === 4 ? "Start Level 5" :
-                (currentLevel === 5 ? "Start Level 6" : "Replay Level 6"))));
+                (currentLevel === 5 ? "Start Level 6" :
+                  (currentLevel === 6 ? "Start Level 7" : "Replay Level 7")))));
           if (currentLevel === 1) {
             levelTwoUnlocked = true;
             const levelButton = document.getElementById("level-two-button");
@@ -2261,14 +2352,15 @@
         train.completed = true;
         completedSchedules += 1;
         let accuracyBonus = 0;
-        if (currentLevel === 3) {
+        if (usesAccuracyScoring()) {
           const arrivalAccurate = !Number.isFinite(train.arrivalRequestedAt) ||
             Math.abs(train.arrivalRequestedAt - secondsAt(train.arrivalTime)) <= levelThreeAccuracyWindowSeconds;
           const departureAccurate = Number.isFinite(train.departureDispatchedAt) &&
             Math.abs(train.departureDispatchedAt - secondsAt(train.departureTime)) <= levelThreeAccuracyWindowSeconds;
-          if (arrivalAccurate && departureAccurate) {
+          const requiredArrival = currentLevel !== 7 || Number.isFinite(train.arrivalRequestedAt);
+          if (requiredArrival && arrivalAccurate && departureAccurate) {
             accurateSchedules += 1;
-            accuracyBonus = levelThreeAccuracyBonus;
+            accuracyBonus = currentLevel === 7 ? levelSevenAccuracyBonus : levelThreeAccuracyBonus;
           }
         }
         levelScore += 250 + accuracyBonus;
@@ -2277,7 +2369,7 @@
         showToast(train.name + " scheduled successfully · +" + (250 + accuracyBonus) +
           " points" + (accuracyBonus ? " · accurate schedule bonus" : ""));
         if (completedSchedules >= requiredSchedules &&
-          (currentLevel !== 4 || levelFourChallengesComplete())) {
+          (!usesEmergencySystem() || emergencyChallengesComplete())) {
           finishGame("won");
         }
       }
@@ -2530,7 +2622,7 @@
           routes.forEach((route) => {
             const offset = routeOffsets[route];
             const active = route === selectedRoute;
-            const closed = currentLevel === 4 && emergencyAffectsRoute(route);
+            const closed = usesEmergencySystem() && emergencyAffectsRoute(route);
             ctx.save();
             ctx.beginPath();
             ctx.moveTo(1036, baseY - 3);
@@ -2562,7 +2654,7 @@
         ctx.beginPath();
         ctx.arc(666, 332.5, 4, 0, Math.PI * 2);
         ctx.fill();
-        const currentRouteClosed = currentLevel === 4 && emergencyAffectsRoute(selectedRoute);
+        const currentRouteClosed = usesEmergencySystem() && emergencyAffectsRoute(selectedRoute);
         text("TRACK SWITCH  ·  " + routeNames[selectedRoute].toUpperCase() +
           (currentRouteClosed ? " · CLOSED" : ""), 676, 333, 9,
           currentRouteClosed ? "#ff9a94" : "#e5f5ee", 750);
@@ -2578,7 +2670,7 @@
       }
 
       function drawWeatherEffects(timestamp) {
-        if (currentLevel !== 4 || currentWeather === "clear") return;
+        if (!usesEmergencySystem() || currentWeather === "clear") return;
         ctx.save();
         if (currentWeather === "rain") {
           ctx.strokeStyle = "rgba(214,231,245,.46)";
@@ -2747,7 +2839,7 @@
               const phase = train.status === "holding" ? train.resumeStatus : train.status;
               if (phase !== "approaching" && phase !== "departing") return;
               const affectingEmergency = trackClosureForTrain(train) || emergencyForTrain(train);
-              if (currentLevel === 4 && affectingEmergency) {
+              if (usesEmergencySystem() && affectingEmergency) {
                 const routeClosure = affectingEmergency.type === "track";
                 const holdDetail = routeClosure
                   ? "Stopped safely because " + routeNames[affectingEmergency.route] + " is closed."
@@ -2809,10 +2901,11 @@
         document.getElementById("platform-count-tag").textContent = platformNumbers.length + " platforms";
         canvas.setAttribute("aria-label", "Illustrated railway station with " + platformNumbers.length +
           " platforms, interlocking track signals, route switches, crossing gates, and moving trains");
-        const source = currentLevel === 6 ? levelSixTrains :
-          (currentLevel === 5 ? levelFiveTrains :
-            (currentLevel === 4 ? levelFourTrains :
-              (currentLevel === 3 ? levelThreeTrains : (currentLevel === 2 ? levelTwoTrains : initialTrains))));
+        const source = currentLevel === 7 ? levelSevenTrains :
+          (currentLevel === 6 ? levelSixTrains :
+            (currentLevel === 5 ? levelFiveTrains :
+              (currentLevel === 4 ? levelFourTrains :
+                (currentLevel === 3 ? levelThreeTrains : (currentLevel === 2 ? levelTwoTrains : initialTrains)))));
         trains.splice(0, trains.length, ...source.map((train) =>
           Object.assign({ completed: false, platformAssigned: train.status !== "scheduled" }, train)));
         requiredSchedules = source.length;
@@ -2830,7 +2923,9 @@
         switchAnimationStart = performance.now();
         paused = false;
         fast = false;
-        elapsed = currentLevel === 6
+        elapsed = currentLevel === 7
+          ? 16 * 3600
+          : (currentLevel === 6
           ? 13 * 3600 + 10 * 60
           : (currentLevel === 5
           ? 12 * 3600 + 45 * 60
@@ -2838,13 +2933,14 @@
           ? 11 * 3600 + 49 * 60
           : (currentLevel === 3
             ? 10 * 3600 + 55 * 60
-            : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60))));
+            : (currentLevel === 2 ? 10 * 3600 : 9 * 3600 + 42 * 60)))));
         resetWeatherCondition();
         resetEmergencySystem();
-        levelTimeRemaining = currentLevel === 6 ? levelSixDuration :
-          (currentLevel === 5 ? levelFiveDuration : levelDuration);
+        levelTimeRemaining = currentLevel === 7 ? levelSevenDuration :
+          (currentLevel === 6 ? levelSixDuration :
+            (currentLevel === 5 ? levelFiveDuration : levelDuration));
         levelScore = 0;
-        switchOperationsRemaining = currentLevel === 6 ? levelSixSwitchOperationLimit : switchOperationLimit;
+        switchOperationsRemaining = switchOperationBudget();
         completedSchedules = 0;
         accurateSchedules = 0;
         onTimeDepartures = 0;
@@ -2860,14 +2956,18 @@
         speedButton.setAttribute("aria-pressed", "false");
         speedButton.setAttribute("aria-label", "Set simulation speed to two times");
         document.getElementById("level-number").textContent = "L" + currentLevel;
-        document.getElementById("level-title").textContent = currentLevel === 6
+        document.getElementById("level-title").textContent = currentLevel === 7
+          ? "Ultimate operations"
+          : (currentLevel === 6
           ? "Peak-hour gridlock"
           : (currentLevel === 5
           ? "Interlocking rush"
           : (currentLevel === 4
             ? "Disruption shift"
-            : (currentLevel === 3 ? "Rush hour" : (currentLevel === 2 ? "Switchyard" : "First shift"))));
-        document.getElementById("level-subtitle").textContent = currentLevel === 6
+            : (currentLevel === 3 ? "Rush hour" : (currentLevel === 2 ? "Switchyard" : "First shift")))));
+        document.getElementById("level-subtitle").textContent = currentLevel === 7
+          ? "14 trains · weather · 4 alerts · 30 switches · accuracy scoring"
+          : (currentLevel === 6
           ? "Six platforms · 12 requests · 24 switch operations"
           : (currentLevel === 5
           ? "Six platforms · 10 deadline services"
@@ -2875,7 +2975,7 @@
             ? "Emergency response · 8 services"
             : (currentLevel === 3
               ? "Overlapping arrivals · 8 services"
-              : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training"))));
+              : (currentLevel === 2 ? "Advanced timetable · 6 services" : "Beginner training")))));
         const levelButton = document.getElementById("level-two-button");
         levelButton.disabled = currentLevel === 2 || !levelTwoUnlocked;
         levelButton.classList.toggle("unlocked", levelTwoUnlocked);
@@ -2900,6 +3000,11 @@
         levelSixButton.disabled = currentLevel === 6 || !levelSixUnlocked;
         levelSixButton.classList.toggle("unlocked", levelSixUnlocked && currentLevel !== 6);
         levelSixButton.textContent = currentLevel === 6 ? "Level 6 · Active" : "Level 6 · Unlocked";
+        const levelSevenButton = document.getElementById("level-seven-button");
+        levelSevenButton.hidden = !levelSevenUnlocked;
+        levelSevenButton.disabled = currentLevel === 7 || !levelSevenUnlocked;
+        levelSevenButton.classList.toggle("unlocked", levelSevenUnlocked && currentLevel !== 7);
+        levelSevenButton.textContent = currentLevel === 7 ? "Level 7 · Active" : "Level 7 · Unlocked";
         renderList();
         updateWeatherIndicators();
         selectTrain(selectedId);
@@ -2934,6 +3039,12 @@
       function startLevelSix() {
         if (!levelSixUnlocked) return;
         currentLevel = 6;
+        resetLevel();
+      }
+
+      function startLevelSeven() {
+        if (!levelSevenUnlocked) return;
+        currentLevel = 7;
         resetLevel();
       }
 
@@ -3053,6 +3164,7 @@
         else if (currentLevel === 3) startLevelFour();
         else if (currentLevel === 4) startLevelFive();
         else if (currentLevel === 5) startLevelSix();
+        else if (currentLevel === 6) startLevelSeven();
         else resetLevel();
       });
       document.getElementById("level-two-button").addEventListener("click", () => {
@@ -3069,6 +3181,9 @@
       });
       document.getElementById("level-six-button").addEventListener("click", () => {
         if (levelSixUnlocked && currentLevel !== 6) startLevelSix();
+      });
+      document.getElementById("level-seven-button").addEventListener("click", () => {
+        if (levelSevenUnlocked && currentLevel !== 7) startLevelSeven();
       });
 
       renderList();
