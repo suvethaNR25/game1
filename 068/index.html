@@ -491,6 +491,70 @@
     .result-score { margin-bottom: 18px; color: var(--mint); font-size: 13px; font-weight: 750; }
     .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
     .result-actions button { min-height: 38px; padding: 0 14px; }
+    .menu-card {
+      width: min(540px, 100%);
+      max-height: min(88vh, 760px);
+      overflow-y: auto;
+      padding: 28px;
+      border: 1px solid rgba(189,209,236,.18);
+      border-radius: 18px;
+      background: #19263b;
+      box-shadow: 0 24px 80px rgba(0,0,0,.4);
+    }
+    .menu-card.levels { width: min(760px, 100%); }
+    .menu-eyebrow { margin: 0 0 7px; color: var(--mint); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .menu-card h2 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: -.03em; }
+    .menu-copy { margin: 10px 0 18px; color: #aab9cf; font-size: 12px; }
+    .menu-progress {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 17px;
+      padding: 12px 14px;
+      border: 1px solid rgba(114,224,186,.2);
+      border-radius: 11px;
+      background: rgba(114,224,186,.05);
+      color: #c1d9d0;
+      font-size: 11px;
+    }
+    .menu-progress strong { color: var(--mint); font-variant-numeric: tabular-nums; }
+    .menu-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .menu-actions button { min-height: 40px; }
+    .menu-primary { min-width: 150px; }
+    .menu-secondary { padding: 0 14px; }
+    .level-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 16px 0 18px; }
+    .level-select-card {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: 35px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 11px;
+      border: 1px solid rgba(189,209,236,.12);
+      border-radius: 11px;
+      background: rgba(255,255,255,.025);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+    .level-select-card:hover:not(:disabled), .level-select-card.completed { border-color: rgba(114,224,186,.32); background: rgba(114,224,186,.05); }
+    .level-select-card:disabled { opacity: .48; cursor: not-allowed; }
+    .level-select-number { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; background: rgba(121,186,255,.1); color: var(--blue); font-size: 11px; font-weight: 800; }
+    .level-select-copy { min-width: 0; }
+    .level-select-copy strong, .level-select-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .level-select-copy strong { font-size: 11px; }
+    .level-select-copy span { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .level-select-status { color: var(--muted); font-size: 9px; font-weight: 750; text-align: right; }
+    .level-select-card.completed .level-select-status { color: var(--mint); }
+    .instruction-list { display: grid; gap: 8px; margin: 15px 0 20px; padding: 0; list-style: none; }
+    .instruction-list li { padding: 10px 12px; border: 1px solid rgba(189,209,236,.1); border-radius: 9px; background: rgba(255,255,255,.025); color: #b7c5d9; font-size: 11px; }
+    .instruction-list strong { color: #e4edf9; }
+    .victory-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
+    .victory-stat { padding: 13px 8px; border: 1px solid rgba(114,224,186,.2); border-radius: 10px; background: rgba(114,224,186,.05); text-align: center; }
+    .victory-stat span, .victory-stat strong { display: block; }
+    .victory-stat span { color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+    .victory-stat strong { margin-top: 5px; color: var(--mint); font-size: 18px; font-variant-numeric: tabular-nums; }
+    [data-menu-screen][hidden] { display: none; }
 
     .bottom-card { padding: 15px 18px; }
     .bottom-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
@@ -568,7 +632,7 @@
 
     @media (max-width: 760px) {
       .app-shell { padding: 15px 12px 22px; }
-      .topbar { margin-bottom: 14px; }
+      .topbar { flex-wrap: wrap; margin-bottom: 14px; }
       .main-grid { grid-template-columns: 1fr; }
       .mission-hud { grid-template-columns: repeat(4, 1fr); }
       .mission-hud.level-two { grid-template-columns: repeat(4, 1fr); }
@@ -608,6 +672,9 @@
       .guide-hint { text-align: left; }
       .guide-steps { grid-template-columns: 1fr; }
       .guide-steps.level-two { grid-template-columns: 1fr; }
+      .level-select-grid { grid-template-columns: 1fr; }
+      .menu-card { padding: 22px; }
+      .victory-stats { grid-template-columns: 1fr; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -632,7 +699,8 @@
       </div>
       <div class="top-actions">
         <div class="service-chip" id="service-chip"><span class="live-dot"></span><span id="service-status">Day service</span></div>
-        <button class="icon-button" id="sound-button" type="button" aria-label="Toggle ambient sound" title="Toggle ambient sound">
+        <button class="secondary-button menu-secondary" id="menu-button" type="button">Menu</button>
+        <button class="icon-button" id="sound-button" type="button" aria-label="Enable sound and music" title="Enable sound and music" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M11 5 6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
             <path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -796,6 +864,7 @@
         <button class="secondary-button emergency-retime" id="emergency-retime-button" type="button" hidden>Delay affected train +5 min</button>
         <div class="control-row tools">
           <button class="speed-button" id="speed-button" type="button" aria-pressed="false" aria-label="Set simulation speed to two times">1×</button>
+          <button class="secondary-button" id="restart-button" type="button">Restart</button>
           <button class="secondary-button" id="pause-button" type="button" aria-pressed="false">Pause</button>
         </div>
         <p class="message" id="control-message" aria-live="polite">Choose a service to manage its platform.</p>
@@ -855,6 +924,69 @@
       </section>
     </section>
   </main>
+  <div class="game-overlay menu-overlay" id="menu-overlay">
+    <section class="menu-card" data-menu-screen="main" role="dialog" aria-modal="true" aria-labelledby="main-menu-title">
+      <p class="menu-eyebrow">Platform 8 · Central Station</p>
+      <h2 id="main-menu-title">Run a station that never misses a beat.</h2>
+      <p class="menu-copy">Route arrivals, protect platforms, and dispatch every service safely. Build your campaign from the first shift to the ultimate operations challenge.</p>
+      <div class="menu-progress"><span>Campaign progress</span><strong id="menu-progress-count">0 / 7 levels</strong></div>
+      <div class="menu-progress"><span>Total campaign score</span><strong id="menu-total-score">0</strong></div>
+      <div class="menu-actions">
+        <button class="primary-button menu-primary" id="menu-new-game" type="button">Start Campaign</button>
+        <button class="secondary-button menu-secondary" id="menu-resume" type="button" hidden>Resume Service</button>
+        <button class="secondary-button menu-secondary" id="menu-sound-button" type="button" aria-pressed="false">Enable Sound</button>
+        <button class="secondary-button menu-secondary" id="menu-levels" type="button">Level Select</button>
+        <button class="secondary-button menu-secondary" id="menu-instructions" type="button">Instructions</button>
+      </div>
+    </section>
+    <section class="menu-card levels" data-menu-screen="levels" role="dialog" aria-modal="true" aria-labelledby="level-select-title" hidden>
+      <p class="menu-eyebrow">Campaign · 7 levels</p>
+      <h2 id="level-select-title">Choose a shift</h2>
+      <p class="menu-copy" id="level-select-progress">Unlock levels by completing the previous shift. Completed levels keep your best score this campaign.</p>
+      <div class="level-select-grid" id="level-select-grid">
+        <button class="level-select-card" data-level-choice="1" type="button"><span class="level-select-number">01</span><span class="level-select-copy"><strong>First shift</strong><span>Platform safety · 4 trains</span></span><span class="level-select-status">Unlocked</span></button>
+        <button class="level-select-card" data-level-choice="2" type="button" disabled><span class="level-select-number">02</span><span class="level-select-copy"><strong>Switchyard</strong><span>Route control · 6 trains</span></span><span class="level-select-status">Locked</span></button>
+        <button class="level-select-card" data-level-choice="3" type="button" disabled><span class="level-select-number">03</span><span class="level-select-copy"><strong>Rush hour</strong><span>Overlapping arrivals · 8 trains</span></span><span class="level-select-status">Locked</span></button>
+        <button class="level-select-card" data-level-choice="4" type="button" disabled><span class="level-select-number">04</span><span class="level-select-copy"><strong>Disruption shift</strong><span>Weather and emergencies · 8 trains</span></span><span class="level-select-status">Locked</span></button>
+        <button class="level-select-card" data-level-choice="5" type="button" disabled><span class="level-select-number">05</span><span class="level-select-copy"><strong>Interlocking rush</strong><span>Deadlines · 6 platforms · 10 trains</span></span><span class="level-select-status">Locked</span></button>
+        <button class="level-select-card" data-level-choice="6" type="button" disabled><span class="level-select-number">06</span><span class="level-select-copy"><strong>Peak-hour gridlock</strong><span>12 requests · 24 switch operations</span></span><span class="level-select-status">Locked</span></button>
+        <button class="level-select-card" data-level-choice="7" type="button" disabled><span class="level-select-number">07</span><span class="level-select-copy"><strong>Ultimate operations</strong><span>14 trains · weather · 4 alerts</span></span><span class="level-select-status">Locked</span></button>
+      </div>
+      <div class="menu-actions">
+        <button class="secondary-button menu-secondary" data-menu-back="main" type="button">Back to Menu</button>
+      </div>
+    </section>
+    <section class="menu-card" data-menu-screen="instructions" role="dialog" aria-modal="true" aria-labelledby="instructions-title" hidden>
+      <p class="menu-eyebrow">Quick start</p>
+      <h2 id="instructions-title">How to run the station</h2>
+      <ul class="instruction-list">
+        <li><strong>Select a train.</strong> Review its arrival, departure, priority, route, and platform.</li>
+        <li><strong>Assign an open platform.</strong> Avoid occupied or disrupted platforms when arrivals overlap.</li>
+        <li><strong>Set the safety controls.</strong> Clear the platform signal, align the route, and close the crossing before movement.</li>
+        <li><strong>Request arrivals and dispatch departures.</strong> Respect minimum stops, deadlines, weather, alerts, and switch budgets as each level requires.</li>
+        <li><strong>Manage time and score.</strong> Pause or restart any shift. Safe, timely scheduling earns points; unsafe or incorrect operations may cost time and score.</li>
+        <li><strong>Complete the campaign.</strong> Unlock levels in order; the final accuracy rate counts arrivals and departures within two game minutes of schedule.</li>
+      </ul>
+      <div class="menu-actions">
+        <button class="secondary-button menu-secondary" data-menu-back="main" type="button">Back to Menu</button>
+        <button class="primary-button menu-primary" id="instructions-play" type="button">Start Campaign</button>
+      </div>
+    </section>
+    <section class="menu-card" data-menu-screen="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+      <p class="menu-eyebrow">Campaign complete</p>
+      <h2 id="victory-title">Every train made it home.</h2>
+      <p class="menu-copy">You completed the full railway management campaign. Your results combine your best score and schedule accuracy from each completed level.</p>
+      <div class="victory-stats">
+        <div class="victory-stat"><span>Total score</span><strong id="victory-total-score">0</strong></div>
+        <div class="victory-stat"><span>Levels completed</span><strong id="victory-levels-completed">0 / 7</strong></div>
+        <div class="victory-stat"><span>Schedule accuracy</span><strong id="victory-accuracy">0%</strong></div>
+      </div>
+      <div class="menu-actions">
+        <button class="primary-button menu-primary" id="play-again-button" type="button">Play Again</button>
+        <button class="secondary-button menu-secondary" id="victory-levels-button" type="button">Level Select</button>
+      </div>
+    </section>
+  </div>
   <div class="game-overlay" id="game-overlay" hidden>
     <section class="result-card" id="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <div class="result-icon" id="result-icon" aria-hidden="true">✓</div>
@@ -864,6 +996,7 @@
       <div class="result-actions">
         <button class="secondary-button" id="retry-level" type="button">Play Level 1 again</button>
         <button class="primary-button" id="continue-level" type="button">Level 2 unlocked</button>
+        <button class="secondary-button" id="result-menu-button" type="button">Main Menu</button>
       </div>
     </section>
   </div>
@@ -911,6 +1044,9 @@
       const switchOperationsNode = document.getElementById("switch-operations-left");
       const gameOverlay = document.getElementById("game-overlay");
       const resultCard = document.getElementById("result-card");
+      const menuOverlay = document.getElementById("menu-overlay");
+      const menuScreens = Array.from(document.querySelectorAll("[data-menu-screen]"));
+      const restartButton = document.getElementById("restart-button");
       const W = 1200;
       const H = 660;
       let platformNumbers = [1, 2, 3, 4];
@@ -1031,7 +1167,7 @@
       let switchAnimationStart = 0;
       let switchFrom = 0;
       let switchTarget = 0;
-      let paused = false;
+      let paused = true;
       let fast = false;
       let elapsed = 9 * 3600 + 42 * 60;
       let levelTimeRemaining = levelDuration;
@@ -1040,13 +1176,20 @@
       let completedSchedules = 0;
       let accurateSchedules = 0;
       let onTimeDepartures = 0;
-      let gameState = "playing";
+      let gameState = "menu";
       let levelTwoUnlocked = false;
       let levelThreeUnlocked = false;
       let levelFourUnlocked = false;
       let levelFiveUnlocked = false;
       let levelSixUnlocked = false;
       let levelSevenUnlocked = false;
+      const completedLevelScores = Array(8).fill(null);
+      const completedLevelAccuracy = Array(8).fill(0);
+      const completedLevelTrainCounts = Array(8).fill(0);
+      let audioContext = null;
+      let soundEnabled = false;
+      let backgroundMusicTimer = null;
+      let backgroundMusicNote = 0;
       let currentWeather = "clear";
       let activeEmergencies = [];
       let emergencyTypeDeck = [];
@@ -1616,6 +1759,7 @@
         const now = performance.now();
         switchFrom = switchOffsetAt(now);
         selectedRoute = route;
+        playSoundEffect("switch");
         if (rerouting) train.reroutedRoute = route;
         switchTarget = routeOffsets[route];
         switchAnimationStart = now;
@@ -1650,6 +1794,7 @@
         const incorrect = Boolean(train && train.status !== "departed" && train.platform !== platform);
         if (!spendSwitchOperation(incorrect)) return;
         platformRoute = platform;
+        playSoundEffect("switch");
         updateControls();
       }
 
@@ -1661,6 +1806,7 @@
         const incorrect = Boolean(train && train.status !== "departed" && train.platform === platform && !nextState);
         if (!spendSwitchOperation(incorrect)) return;
         signalSwitches[platform] = nextState;
+        playSoundEffect("switch");
         updateControls();
       }
 
@@ -1672,6 +1818,7 @@
         const now = performance.now();
         crossingArmFrom = crossingAngleAt(now);
         crossingClosed = nextClosed;
+        playSoundEffect("switch");
         crossingArmTarget = crossingClosed ? 0 : -.85;
         crossingAnimationStart = now;
         updateControls();
@@ -1725,6 +1872,8 @@
         const budgetEmpty = (currentLevel === 2 || currentLevel === 6 || currentLevel === 7) && switchOperationsRemaining <= 0;
         const switchesLocked = !active || Boolean(moving) || budgetEmpty;
         pauseButton.disabled = !active;
+        restartButton.disabled = !active;
+        speedButton.disabled = !active;
         signalSwitchButtons.forEach((button) => {
           const platform = Number(button.dataset.signalPlatform);
           const clear = signalSwitches[platform];
@@ -1751,7 +1900,8 @@
         crossingSwitchButton.querySelector(".switch-value").textContent = crossingClosed ? "CLOSED" : "OPEN";
         document.getElementById("switch-lock-status").textContent = moving
           ? (currentLevel === 3 ? "Parallel platform movement" : "Locked while " + moving.name + " moves")
-          : (budgetEmpty ? "Operation limit reached" : (active ? "Set before movement" : "Level complete"));
+          : (budgetEmpty ? "Operation limit reached" : (active ? "Set before movement" :
+            (gameState === "menu" ? "Awaiting shift" : (gameState === "lost" ? "Shift failed" : "Level complete"))));
         const switchIssue = environmentalSwitchIssue(train);
         document.getElementById("switch-hint").textContent = moving
           ? (currentLevel === 3
@@ -2317,7 +2467,9 @@
         }
         resultCard.classList.toggle("lost", !won);
         document.getElementById("result-icon").textContent = won ? "✓" : "!";
-        document.getElementById("result-title").textContent = won ? "Level " + currentLevel + " complete!" : "Time is up";
+        document.getElementById("result-title").textContent = won
+          ? "Level " + currentLevel + " complete!"
+          : "Level " + currentLevel + " failed";
         document.getElementById("result-message").textContent = won
           ? "All " + requiredSchedules + " scheduled trains reached their destinations safely." + scoreBreakdown
           : ((reason ? reason + " " : "") + "You scheduled " + completedSchedules + " of " + requiredSchedules + " trains. Try again and watch the clock.");
@@ -2342,7 +2494,15 @@
             levelButton.classList.add("unlocked");
             levelButton.textContent = "Level 2 · Unlocked";
           }
+          recordCompletedLevel();
+          updateCampaignProgress();
         }
+        playSoundEffect(won ? "win" : "lose");
+        if (won && currentLevel === 7) {
+          showFinalVictory();
+          return;
+        }
+        menuOverlay.hidden = true;
         gameOverlay.hidden = false;
         updateControls();
       }
@@ -2352,20 +2512,20 @@
         train.completed = true;
         completedSchedules += 1;
         let accuracyBonus = 0;
-        if (usesAccuracyScoring()) {
-          const arrivalAccurate = !Number.isFinite(train.arrivalRequestedAt) ||
-            Math.abs(train.arrivalRequestedAt - secondsAt(train.arrivalTime)) <= levelThreeAccuracyWindowSeconds;
-          const departureAccurate = Number.isFinite(train.departureDispatchedAt) &&
-            Math.abs(train.departureDispatchedAt - secondsAt(train.departureTime)) <= levelThreeAccuracyWindowSeconds;
-          const requiredArrival = currentLevel !== 7 || Number.isFinite(train.arrivalRequestedAt);
-          if (requiredArrival && arrivalAccurate && departureAccurate) {
-            accurateSchedules += 1;
-            accuracyBonus = currentLevel === 7 ? levelSevenAccuracyBonus : levelThreeAccuracyBonus;
-          }
+        const arrivalAccurate = !Number.isFinite(train.arrivalRequestedAt) ||
+          Math.abs(train.arrivalRequestedAt - secondsAt(train.arrivalTime)) <= levelThreeAccuracyWindowSeconds;
+        const departureAccurate = Number.isFinite(train.departureDispatchedAt) &&
+          Math.abs(train.departureDispatchedAt - secondsAt(train.departureTime)) <= levelThreeAccuracyWindowSeconds;
+        const requiredArrival = currentLevel !== 7 || Number.isFinite(train.arrivalRequestedAt);
+        const scheduleAccurate = requiredArrival && arrivalAccurate && departureAccurate;
+        if (scheduleAccurate) accurateSchedules += 1;
+        if (scheduleAccurate && usesAccuracyScoring()) {
+          accuracyBonus = currentLevel === 7 ? levelSevenAccuracyBonus : levelThreeAccuracyBonus;
         }
         levelScore += 250 + accuracyBonus;
         markGuideStep("departure");
         updateHud();
+        playSoundEffect("dispatch");
         showToast(train.name + " scheduled successfully · +" + (250 + accuracyBonus) +
           " points" + (accuracyBonus ? " · accurate schedule bonus" : ""));
         if (completedSchedules >= requiredSchedules &&
@@ -2895,6 +3055,232 @@
         }, 2300);
       }
 
+      function isLevelUnlocked(level) {
+        return level === 1 || (level === 2 && levelTwoUnlocked) ||
+          (level === 3 && levelThreeUnlocked) || (level === 4 && levelFourUnlocked) ||
+          (level === 5 && levelFiveUnlocked) || (level === 6 && levelSixUnlocked) ||
+          (level === 7 && levelSevenUnlocked);
+      }
+
+      function completedLevelCount() {
+        return completedLevelScores.filter((score) => score !== null).length;
+      }
+
+      function totalCampaignScore() {
+        return completedLevelScores.reduce((total, score) => total + (score === null ? 0 : score), 0);
+      }
+
+      function campaignAccuracy() {
+        const totals = completedLevelScores.reduce((summary, score, level) => {
+          if (score !== null) {
+            summary.accurate += completedLevelAccuracy[level];
+            summary.scheduled += completedLevelTrainCounts[level];
+          }
+          return summary;
+        }, { accurate: 0, scheduled: 0 });
+        return totals.scheduled ? Math.round(totals.accurate / totals.scheduled * 100) : 0;
+      }
+
+      function updateCampaignProgress() {
+        const completed = completedLevelCount();
+        const totalScore = totalCampaignScore();
+        document.getElementById("menu-progress-count").textContent = completed + " / 7 levels";
+        document.getElementById("menu-total-score").textContent = String(totalScore);
+        document.getElementById("level-select-progress").textContent =
+          completed + " of 7 levels complete · Campaign score: " + totalScore +
+          ". Unlock each next level by completing the previous shift.";
+        document.getElementById("menu-resume").hidden = gameState !== "playing";
+        document.getElementById("menu-new-game").textContent = completed ? "Restart Campaign" : "Start Campaign";
+        document.querySelectorAll("[data-level-choice]").forEach((button) => {
+          const level = Number(button.dataset.levelChoice);
+          const unlocked = isLevelUnlocked(level);
+          const completedThisLevel = completedLevelScores[level] !== null;
+          button.disabled = !unlocked;
+          button.classList.toggle("completed", completedThisLevel);
+          button.querySelector(".level-select-status").textContent = completedThisLevel
+            ? "Best " + completedLevelScores[level]
+            : (unlocked ? "Unlocked" : "Locked");
+          button.setAttribute("aria-label", "Level " + level + ", " +
+            button.querySelector(".level-select-copy strong").textContent + ", " +
+            (completedThisLevel ? "completed, best score " + completedLevelScores[level] :
+              (unlocked ? "unlocked" : "locked")));
+        });
+        document.getElementById("victory-total-score").textContent = String(totalScore);
+        document.getElementById("victory-levels-completed").textContent = completed + " / 7";
+        document.getElementById("victory-accuracy").textContent = campaignAccuracy() + "%";
+      }
+
+      function showMenuScreen(name) {
+        menuScreens.forEach((screen) => { screen.hidden = screen.dataset.menuScreen !== name; });
+        updateCampaignProgress();
+        gameOverlay.hidden = true;
+        menuOverlay.hidden = false;
+      }
+
+      function openMainMenu() {
+        if (gameState === "playing") {
+          paused = true;
+          pauseButton.textContent = "Resume";
+          pauseButton.setAttribute("aria-pressed", "true");
+          updateControls();
+        }
+        showMenuScreen("main");
+      }
+
+      function resumeService() {
+        if (gameState !== "playing") return;
+        paused = false;
+        pauseButton.textContent = "Pause";
+        pauseButton.setAttribute("aria-pressed", "false");
+        menuOverlay.hidden = true;
+        updateControls();
+      }
+
+      function startLevelByNumber(level) {
+        if (!isLevelUnlocked(level)) return;
+        if (level === 1) {
+          currentLevel = 1;
+          resetLevel();
+        } else if (level === 2) startLevelTwo();
+        else if (level === 3) startLevelThree();
+        else if (level === 4) startLevelFour();
+        else if (level === 5) startLevelFive();
+        else if (level === 6) startLevelSix();
+        else if (level === 7) startLevelSeven();
+      }
+
+      function startNewCampaign() {
+        levelTwoUnlocked = false;
+        levelThreeUnlocked = false;
+        levelFourUnlocked = false;
+        levelFiveUnlocked = false;
+        levelSixUnlocked = false;
+        levelSevenUnlocked = false;
+        completedLevelScores.fill(null);
+        completedLevelAccuracy.fill(0);
+        completedLevelTrainCounts.fill(0);
+        currentLevel = 1;
+        startLevelByNumber(1);
+      }
+
+      function recordCompletedLevel() {
+        const previousBest = completedLevelScores[currentLevel];
+        if (previousBest === null || levelScore > previousBest) {
+          completedLevelScores[currentLevel] = levelScore;
+          completedLevelAccuracy[currentLevel] = accurateSchedules;
+          completedLevelTrainCounts[currentLevel] = requiredSchedules;
+        }
+      }
+
+      function showFinalVictory() {
+        updateCampaignProgress();
+        showMenuScreen("victory");
+      }
+
+      function updateSoundButton() {
+        const button = document.getElementById("sound-button");
+        const menuSoundButton = document.getElementById("menu-sound-button");
+        button.setAttribute("aria-pressed", String(soundEnabled));
+        button.setAttribute("aria-label", soundEnabled ? "Mute sound and music" : "Enable sound and music");
+        button.title = soundEnabled ? "Mute sound and music" : "Enable sound and music";
+        menuSoundButton.setAttribute("aria-pressed", String(soundEnabled));
+        menuSoundButton.textContent = soundEnabled ? "Mute Sound" : "Enable Sound";
+      }
+
+      function ensureAudioContext() {
+        const AudioContextType = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextType) return false;
+        if (!audioContext) {
+          try {
+            audioContext = new AudioContextType();
+          } catch (error) {
+            console.error("Unable to create the audio context.", error);
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function playTone(frequency, duration, volume, waveType) {
+        if (!soundEnabled || !audioContext) return;
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = waveType || "sine";
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+      }
+
+      function playSoundEffect(name) {
+        if (!soundEnabled || !audioContext) return;
+        const patterns = {
+          arrival: [523, 659],
+          dispatch: [392, 523, 659],
+          switch: [440],
+          win: [523, 659, 784],
+          lose: [330, 261]
+        };
+        const notes = patterns[name] || [];
+        notes.forEach((frequency, index) => {
+          window.setTimeout(() => playTone(frequency, .18, .035, "triangle"), index * 90);
+        });
+      }
+
+      function playBackgroundNote() {
+        const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+        playTone(notes[backgroundMusicNote % notes.length], .52, .012, "sine");
+        backgroundMusicNote += 1;
+      }
+
+      function startBackgroundMusic() {
+        if (backgroundMusicTimer !== null || !soundEnabled || !audioContext) return;
+        backgroundMusicNote = 0;
+        playBackgroundNote();
+        backgroundMusicTimer = window.setInterval(playBackgroundNote, 620);
+      }
+
+      function stopBackgroundMusic() {
+        if (backgroundMusicTimer !== null) {
+          window.clearInterval(backgroundMusicTimer);
+          backgroundMusicTimer = null;
+        }
+      }
+
+      function toggleSound() {
+        if (soundEnabled) {
+          soundEnabled = false;
+          stopBackgroundMusic();
+          updateSoundButton();
+          showToast("Sound and music muted");
+          return;
+        }
+        if (!ensureAudioContext()) {
+          showToast("Audio is not available in this browser.", true);
+          return;
+        }
+        soundEnabled = true;
+        updateSoundButton();
+        const ready = audioContext.state === "suspended" ? audioContext.resume() : Promise.resolve();
+        ready.then(() => {
+          if (!soundEnabled) return;
+          startBackgroundMusic();
+          playSoundEffect("switch");
+          showToast("Sound and music enabled");
+        }).catch((error) => {
+          console.error("Unable to start game audio.", error);
+          soundEnabled = false;
+          stopBackgroundMusic();
+          updateSoundButton();
+          showToast("Sound could not be started.", true);
+        });
+      }
+
       function resetLevel() {
         platformNumbers = currentLevel >= 5 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4];
         platformTrackYs = currentLevel >= 5 ? levelFivePlatformTrackYs : standardPlatformTrackYs;
@@ -2945,6 +3331,7 @@
         accurateSchedules = 0;
         onTimeDepartures = 0;
         gameState = "playing";
+        menuOverlay.hidden = true;
         guideProgress = { select: false, platform: false, safety: false, route: false, arrival: false, departure: false };
         lastTime = performance.now();
         gameOverlay.hidden = true;
@@ -3010,6 +3397,7 @@
         selectTrain(selectedId);
         updateTutorial();
         updateHud();
+        updateCampaignProgress();
       }
 
       function startLevelTwo() {
@@ -3094,6 +3482,7 @@
         markGuideStep("platform");
         markGuideStep("arrival");
         setTrainState(train, "approaching", "Approaching Platform " + train.platform);
+        playSoundEffect("arrival");
         showToast(train.name + " cleared to arrive at Platform " + train.platform);
       });
 
@@ -3130,6 +3519,26 @@
         updateControls();
       });
 
+      restartButton.addEventListener("click", resetLevel);
+      document.getElementById("menu-button").addEventListener("click", openMainMenu);
+      document.getElementById("result-menu-button").addEventListener("click", openMainMenu);
+      document.getElementById("menu-new-game").addEventListener("click", startNewCampaign);
+      document.getElementById("menu-resume").addEventListener("click", resumeService);
+      document.getElementById("menu-levels").addEventListener("click", () => showMenuScreen("levels"));
+      document.getElementById("menu-instructions").addEventListener("click", () => showMenuScreen("instructions"));
+      document.getElementById("instructions-play").addEventListener("click", startNewCampaign);
+      document.getElementById("play-again-button").addEventListener("click", startNewCampaign);
+      document.getElementById("victory-levels-button").addEventListener("click", () => showMenuScreen("levels"));
+      document.getElementById("menu-sound-button").addEventListener("click", toggleSound);
+      document.querySelectorAll("[data-menu-back]").forEach((button) => {
+        button.addEventListener("click", () => showMenuScreen(button.dataset.menuBack));
+      });
+      document.getElementById("level-select-grid").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-level-choice]");
+        if (button && !button.disabled) startLevelByNumber(Number(button.dataset.levelChoice));
+      });
+      document.getElementById("sound-button").addEventListener("click", toggleSound);
+
       speedButton.addEventListener("click", () => {
         fast = !fast;
         speedButton.textContent = fast ? "2×" : "1×";
@@ -3148,24 +3557,9 @@
         }
       });
 
-      document.getElementById("sound-button").addEventListener("click", (event) => {
-        const button = event.currentTarget;
-        const muted = button.getAttribute("aria-pressed") === "true";
-        button.setAttribute("aria-pressed", String(!muted));
-        button.setAttribute("aria-label", muted ? "Toggle ambient sound" : "Ambient sound is off");
-        showToast(muted ? "Ambient sound enabled" : "Ambient sound muted");
-      });
-
       document.getElementById("retry-level").addEventListener("click", resetLevel);
       document.getElementById("continue-level").addEventListener("click", () => {
-        if (!levelTwoUnlocked) return;
-        if (currentLevel === 1) startLevelTwo();
-        else if (currentLevel === 2) startLevelThree();
-        else if (currentLevel === 3) startLevelFour();
-        else if (currentLevel === 4) startLevelFive();
-        else if (currentLevel === 5) startLevelSix();
-        else if (currentLevel === 6) startLevelSeven();
-        else resetLevel();
+        startLevelByNumber(currentLevel + 1);
       });
       document.getElementById("level-two-button").addEventListener("click", () => {
         if (levelTwoUnlocked && currentLevel !== 2) startLevelTwo();
@@ -3192,6 +3586,10 @@
       updateHud();
       updateSignalStatus();
       updateNextMovement();
+      updateControls();
+      updateCampaignProgress();
+      updateSoundButton();
+      showMenuScreen("main");
       requestAnimationFrame(animate);
     })();
   </script>
