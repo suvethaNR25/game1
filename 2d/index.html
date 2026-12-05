@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c22">
+  <title>Compass Rheostat — Chart the current</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e8dfc7;
+      --muted: #9caa9e;
+      --brass: #d3a85e;
+      --sea: #102127;
+      --panel: #18282c;
+      --line: rgba(215, 187, 129, .2);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 20px 36px;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(80, 111, 101, .2), transparent 56%),
+        #101a1f;
+    }
+
+    button { font: inherit; }
+
+    .game-shell {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .masthead, .game-meta, .control-row, .meta-group, .game-title {
+      display: flex;
+      align-items: center;
+    }
+
+    .masthead {
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 2px 18px;
+    }
+
+    .eyebrow, .section-kicker, .meta-label {
+      color: #b6a77f;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .game-title { gap: 13px; }
+
+    .brand-mark {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 1px solid rgba(211, 168, 94, .55);
+      border-radius: 50%;
+      color: var(--brass);
+      font-size: 22px;
+      box-shadow: inset 0 0 0 4px rgba(211, 168, 94, .08);
+    }
+
+    h1 {
+      margin: 3px 0 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 400;
+      letter-spacing: .035em;
+    }
+
+    .edition {
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13px;
+      font-style: italic;
+      text-align: right;
+    }
+
+    .instrument {
+      overflow: hidden;
+      border: 1px solid rgba(211, 168, 94, .28);
+      border-radius: 14px;
+      background: #172529;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .28), 0 2px 0 rgba(255,255,255,.025) inset;
+    }
+
+    .game-meta {
+      min-height: 66px;
+      justify-content: space-between;
+      padding: 11px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 18, 21, .35);
+    }
+
+    .meta-group { gap: clamp(16px, 4vw, 42px); }
+    .meta-item { min-width: 70px; }
+    .meta-label { display: block; margin-bottom: 3px; font-size: 9px; }
+    .meta-value {
+      color: #f0dfb8;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lives { color: #d87e63; letter-spacing: .1em; }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      background: #d8c99e;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1000 / 600;
+      cursor: crosshair;
+    }
+
+    .canvas-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(11, 24, 27, .7);
+      backdrop-filter: blur(3px);
+      transition: opacity .2s ease;
+    }
+
+    .canvas-overlay[hidden] { display: none; }
+
+    .overlay-card {
+      width: min(410px, 100%);
+      padding: 27px 30px 25px;
+      border: 1px solid rgba(226, 190, 117, .55);
+      border-radius: 8px;
+      background: rgba(22, 38, 40, .97);
+      text-align: center;
+      box-shadow: 0 18px 60px rgba(0,0,0,.4);
+    }
+
+    .overlay-card .brand-mark { margin: 0 auto 15px; }
+    .overlay-card h2 {
+      margin: 0 0 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 27px;
+      font-weight: 400;
+    }
+
+    .overlay-card p {
+      margin: 0 auto 19px;
+      color: #bdc5b6;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .primary-button, .control-button {
+      border: 1px solid rgba(222, 181, 104, .5);
+      border-radius: 5px;
+      color: #f1e4c6;
+      background: linear-gradient(180deg, #705c38, #59472c);
+      cursor: pointer;
+      transition: filter .15s, transform .15s, background .15s;
+    }
+
+    .primary-button {
+      min-width: 165px;
+      padding: 11px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .primary-button:hover, .control-button:hover { filter: brightness(1.18); }
+    .primary-button:active, .control-button:active { transform: translateY(1px); }
+
+    .console {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 22px;
+      padding: 18px 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .console-info { min-width: 0; }
+    .section-kicker { margin-bottom: 5px; font-size: 9px; }
+    .status-line {
+      min-height: 21px;
+      color: #e5d7b4;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+    }
+
+    .status-line[data-tone="good"] { color: #9bc0a1; }
+    .status-line[data-tone="bad"] { color: #e39577; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 15px;
+    }
+
+    .dial-controls, .lane-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-button {
+      min-height: 38px;
+      padding: 0 11px;
+      border-color: rgba(203, 184, 142, .25);
+      background: #243538;
+      color: #d9d3be;
+      font-size: 11px;
+    }
+
+    .control-button.selected {
+      border-color: rgba(217, 171, 91, .75);
+      color: #f5dc9e;
+      background: #4a412e;
+    }
+
+    .control-button.arrow { min-width: 37px; font-size: 17px; }
+    .control-button.lane { min-width: 38px; padding: 0 9px; }
+    .control-button.dispatch {
+      min-width: 120px;
+      border-color: rgba(226, 190, 117, .55);
+      background: linear-gradient(180deg, #76613a, #5b492d);
+      color: #f4e4c2;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .control-button:focus-visible, .primary-button:focus-visible {
+      outline: 2px solid #e8c77d;
+      outline-offset: 3px;
+    }
+
+    .control-row { flex-wrap: wrap; gap: 6px; }
+    .game-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 22px 14px;
+      border-top: 1px solid rgba(215, 187, 129, .12);
+      color: #96a39a;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .keycap {
+      display: inline-block;
+      min-width: 19px;
+      margin: 0 2px;
+      padding: 1px 5px;
+      border: 1px solid rgba(219, 204, 168, .23);
+      border-radius: 3px;
+      color: #d2c8a9;
+      background: rgba(255,255,255,.035);
+      font-size: 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 18px 12px 24px; }
+      .game-meta { padding: 10px 14px; }
+      .console { grid-template-columns: 1fr; gap: 13px; padding: 14px; }
+      .controls { justify-content: flex-start; flex-wrap: wrap; }
+      .game-footer { padding: 10px 14px 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .masthead { align-items: flex-start; }
+      .edition { max-width: 96px; padding-top: 6px; font-size: 11px; }
+      .brand-mark { width: 37px; height: 37px; }
+      .meta-group { gap: 12px; }
+      .meta-item { min-width: auto; }
+      .meta-label { font-size: 8px; }
+      .meta-value { font-size: 16px; }
+      .controls { gap: 8px; }
+      .game-footer { flex-direction: column; gap: 5px; }
+      .overlay-card { padding: 22px 18px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div class="game-title">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <div class="eyebrow">The Meridian Trading Company</div>
+          <h1>Compass Rheostat</h1>
+        </div>
+      </div>
+      <div class="edition">A game of bearings<br>and good timing</div>
+    </header>
+
+    <section class="instrument" aria-label="Compass Rheostat game">
+      <div class="game-meta">
+        <div class="meta-group">
+          <div class="meta-item">
+            <span class="meta-label">Manifest</span>
+            <span class="meta-value" id="score">0000</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Current</span>
+            <span class="meta-value" id="streak">× 0</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Hull</span>
+            <span class="meta-value lives" id="lives" aria-label="3 hull points">♥ ♥ ♥</span>
+          </div>
+        </div>
+        <div class="meta-item" style="text-align:right">
+          <span class="meta-label">Chronometer</span>
+          <span class="meta-value" id="clock">00:00</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="chart" width="1000" height="600" aria-label="Sea chart with three cargo conveyor lanes. Select a lane, set the compass bearing, and dispatch cargo at the brass gate."></canvas>
+        <div class="canvas-overlay" id="overlay">
+          <div class="overlay-card">
+            <div class="brand-mark" aria-hidden="true">✦</div>
+            <div class="eyebrow">Set your bearing</div>
+            <h2 id="overlay-title">Chart the current</h2>
+            <p id="overlay-copy">Three cargo lanes, four compass points, and one narrow dispatch window. Match each crate's bearing before it passes the brass gate.</p>
+            <button class="primary-button" id="start-button" type="button">Set sail</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="console">
+        <div class="console-info" aria-live="polite">
+          <div class="section-kicker">Rheostat console</div>
+          <div class="status-line" id="status">Set your bearing, then dispatch a crate at the gate.</div>
+        </div>
+        <div class="controls">
+          <div class="dial-controls" aria-label="Set compass bearing">
+            <button class="control-button arrow" id="bearing-prev" type="button" aria-label="Previous bearing">‹</button>
+            <button class="control-button selected" id="bearing-readout" type="button" aria-label="Current bearing: North">N</button>
+            <button class="control-button arrow" id="bearing-next" type="button" aria-label="Next bearing">›</button>
+          </div>
+          <div class="lane-controls" aria-label="Select conveyor lane">
+            <button class="control-button lane selected" data-lane="0" type="button" aria-label="Select upper lane">I</button>
+            <button class="control-button lane" data-lane="1" type="button" aria-label="Select middle lane">II</button>
+            <button class="control-button lane" data-lane="2" type="button" aria-label="Select lower lane">III</button>
+          </div>
+          <button class="control-button dispatch" id="dispatch" type="button">Dispatch <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+
+      <footer class="game-footer">
+        <div>Turn the rheostat to match the crate. Dispatch only as it enters the gate.</div>
+        <div>
+          <span class="keycap">←</span><span class="keycap">→</span> bearing
+          &nbsp; <span class="keycap">1</span>–<span class="keycap">3</span> lane
+          &nbsp; <span class="keycap">Space</span> dispatch
+          &nbsp; <span class="keycap">P</span> pause
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlay-title");
+      const overlayCopy = document.getElementById("overlay-copy");
+      const startButton = document.getElementById("start-button");
+      const statusText = document.getElementById("status");
+      const bearingReadout = document.getElementById("bearing-readout");
+      const scoreDisplay = document.getElementById("score");
+      const streakDisplay = document.getElementById("streak");
+      const livesDisplay = document.getElementById("lives");
+      const clockDisplay = document.getElementById("clock");
+
+      const WIDTH = 1000;
+      const HEIGHT = 600;
+      const BEARINGS = ["N", "E", "S", "W"];
+      const LANE_Y = [284, 405, 526];
+      const GATE_X = 270;
+      const colors = ["#d77d59", "#e0b458", "#72a89b", "#91a5bd"];
+      const cargo = [];
+      let bearing = 0;
+      let selectedLane = 0;
+      let score = 0;
+      let streak = 0;
+      let hull = 3;
+      let elapsed = 0;
+      let spawnTimer = 1.2;
+      let running = false;
+      let gameOver = false;
+      let lastFrame = 0;
+      let messageTimer = 0;
+      let messageTone = "";
+      let message = "Set your bearing, then dispatch a crate at the gate.";
+      let particles = [];
+
+      function setMessage(text, tone, duration) {
+        message = text;
+        messageTone = tone || "";
+        messageTimer = duration || 2.2;
+        statusText.textContent = text;
+        statusText.dataset.tone = messageTone;
+      }
+
+      function updateHud() {
+        scoreDisplay.textContent = String(score).padStart(4, "0");
+        streakDisplay.textContent = "× " + streak;
+        livesDisplay.textContent = Array.from({ length: 3 }, (_, i) => i < hull ? "♥" : "♡").join(" ");
+        livesDisplay.setAttribute("aria-label", hull + " hull points");
+        const total = Math.floor(elapsed);
+        clockDisplay.textContent = String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+        bearingReadout.textContent = BEARINGS[bearing];
+        bearingReadout.setAttribute("aria-label", "Current bearing: " + fullBearing(bearing));
+        document.querySelectorAll(".lane-controls .lane").forEach((button, index) => {
+          button.classList.toggle("selected", index === selectedLane);
+          button.setAttribute("aria-pressed", index === selectedLane ? "true" : "false");
+        });
+      }
+
+      function fullBearing(index) {
+        return ["North", "East", "South", "West"][index];
+      }
+
+      function setBearing(next) {
+        bearing = (next + BEARINGS.length) % BEARINGS.length;
+        updateHud();
+      }
+
+      function selectLane(index) {
+        selectedLane = Math.max(0, Math.min(2, index));
+        updateHud();
+      }
+
+      function startGame() {
+        if (gameOver) {
+          score = 0;
+          streak = 0;
+          hull = 3;
+          elapsed = 0;
+          spawnTimer = .7;
+          cargo.length = 0;
+          particles = [];
+          bearing = 0;
+          selectedLane = 0;
+          gameOver = false;
+        }
+        running = true;
+        overlay.hidden = true;
+        lastFrame = performance.now();
+        setMessage("Incoming cargo. Watch the brass dispatch window.", "", 2.8);
+        updateHud();
+      }
+
+      function pauseGame() {
+        if (!running) return;
+        running = false;
+        overlayTitle.textContent = "Heave to";
+        overlayCopy.textContent = "The current is paused. Your manifest and bearings are safe.";
+        startButton.textContent = "Resume";
+        overlay.hidden = false;
+      }
+
+      function endGame() {
+        running = false;
+        gameOver = true;
+        overlayTitle.textContent = "Lost to the current";
+        overlayCopy.textContent = "The manifest closes at " + String(score).padStart(4, "0") + " points. Find your rhythm and try another crossing.";
+        startButton.textContent = "Sail again";
+        overlay.hidden = false;
+        setMessage("Hull compromised. The voyage is over.", "bad", 10);
+      }
+
+      function dispatchCargo() {
+        if (!running) return;
+        const candidate = cargo
+          .filter(item => item.lane === selectedLane && item.x >= GATE_X - 58 && item.x <= GATE_X + 74)
+          .sort((a, b) => Math.abs(a.x - GATE_X) - Math.abs(b.x - GATE_X))[0];
+
+        if (!candidate) {
+          setMessage("No crate in lane " + (selectedLane + 1) + "'s dispatch window.", "", 1.5);
+          return;
+        }
+
+        cargo.splice(cargo.indexOf(candidate), 1);
+        if (candidate.bearing === bearing) {
+          streak += 1;
+          score += 10 + Math.min(streak - 1, 10) * 2;
+          setMessage("Fair winds! " + fullBearing(bearing) + " cargo routed. +" + (10 + Math.min(streak - 1, 10) * 2), "good", 1.7);
+          burst(GATE_X, LANE_Y[selectedLane], "#d9b36b");
+        } else {
+          streak = 0;
+          hull -= 1;
+          setMessage("Wrong bearing — cargo lost overboard.", "bad", 1.8);
+          burst(GATE_X, LANE_Y[selectedLane], "#d77d59");
+          if (hull <= 0) endGame();
+        }
+        updateHud();
+      }
+
+      function spawnCargo() {
+        const lane = Math.floor(Math.random() * LANE_Y.length);
+        const bearingIndex = Math.floor(Math.random() * BEARINGS.length);
+        cargo.push({
+          lane,
+          bearing: bearingIndex,
+          x: WIDTH + 35,
+          bob: Math.random() * Math.PI * 2,
+          speed: 116 + Math.min(elapsed * 1.25, 82) + Math.random() * 22
+        });
+      }
+
+      function burst(x, y, color) {
+        for (let i = 0; i < 13; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 28 + Math.random() * 95;
+          particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: .45 + Math.random() * .4, color });
+        }
+      }
+
+      function drawBackground() {
+        const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+        gradient.addColorStop(0, "#ddcfaa");
+        gradient.addColorStop(.52, "#d4c59b");
+        gradient.addColorStop(1, "#c9bd94");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        ctx.fillStyle = "rgba(244, 234, 205, .24)";
+        ctx.fillRect(17, 16, WIDTH - 34, HEIGHT - 32);
+        ctx.strokeStyle = "rgba(78, 91, 73, .14)";
+        ctx.lineWidth = 1;
+        for (let x = 35; x < WIDTH; x += 50) {
+          ctx.beginPath(); ctx.moveTo(x, 18); ctx.lineTo(x, HEIGHT - 18); ctx.stroke();
+        }
+        for (let y = 35; y < HEIGHT; y += 50) {
+          ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(WIDTH - 18, y); ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(72, 112, 103, .22)";
+        ctx.lineWidth = 1.15;
+        for (let i = 0; i < 17; i++) {
+          const cx = 480 + Math.sin(i * 1.7) * 310;
+          const cy = 115 + Math.cos(i * 1.13) * 66;
+          const rx = 72 + i * 10;
+          const ry = 17 + i * 3.2;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, -.1 + i * .018, .15, Math.PI * 1.83);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(93, 82, 57, .6)";
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(17, 16, WIDTH - 34, HEIGHT - 32);
+        ctx.strokeStyle = "rgba(93, 82, 57, .25)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(23, 22, WIDTH - 46, HEIGHT - 44);
+
+        ctx.fillStyle = "rgba(56, 76, 67, .72)";
+        ctx.font = "10px Georgia, serif";
+        ctx.fillText("PELAGIC CHART  •  MERIDIAN PASSAGE", 44, 49);
+        ctx.fillStyle = "rgba(56, 76, 67, .56)";
+        ctx.font = "9px 'Trebuchet MS', sans-serif";
+        ctx.fillText("SOUNDINGS IN FATHOMS  ·  04° 18' N / 72° 06' W", 44, 66);
+
+        drawCompassRose(850, 91, 31);
+
+        ctx.fillStyle = "rgba(55, 75, 66, .72)";
+        ctx.font = "bold 9px 'Trebuchet MS', sans-serif";
+        ctx.letterSpacing = "2px";
+        ctx.fillText("CARGO INBOUND", 52, 181);
+        ctx.fillText("DISPATCH", GATE_X - 23, 181);
+        ctx.letterSpacing = "0px";
+        ctx.fillStyle = "rgba(55, 75, 66, .58)";
+        ctx.textAlign = "right";
+        ctx.font = "9px Georgia, serif";
+        ctx.fillText("NORTH QUAY · EASTERN REACH", 947, 50);
+        ctx.textAlign = "left";
+      }
+
+      function drawCompassRose(x, y, radius) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.strokeStyle = "rgba(78, 79, 57, .62)";
+        ctx.fillStyle = "rgba(78, 79, 57, .78)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(0, 0, radius + 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, radius - 5, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4 - Math.PI / 2;
+          const long = i % 2 === 0;
+          const outer = radius - 7;
+          const inner = long ? 7 : 12;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+          ctx.lineTo(Math.cos(angle + .18) * inner, Math.sin(angle + .18) * inner);
+          ctx.lineTo(Math.cos(angle - .18) * inner, Math.sin(angle - .18) * inner);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.font = "bold 9px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText("N", 0, -radius - 10);
+        ctx.fillText("S", 0, radius + 15);
+        ctx.fillText("E", radius + 13, 3);
+        ctx.fillText("W", -radius - 13, 3);
+        ctx.restore();
+      }
+
+      function drawLanes() {
+        LANE_Y.forEach((y, index) => {
+          const active = selectedLane === index;
+          ctx.fillStyle = active ? "rgba(235, 220, 174, .52)" : "rgba(236, 224, 187, .26)";
+          ctx.fillRect(36, y - 43, WIDTH - 72, 86);
+          ctx.strokeStyle = active ? "rgba(98, 91, 61, .65)" : "rgba(98, 91, 61, .35)";
+          ctx.lineWidth = active ? 1.5 : 1;
+          ctx.strokeRect(36, y - 43, WIDTH - 72, 86);
+
+          ctx.fillStyle = "rgba(58, 76, 67, .8)";
+          ctx.font = "bold 11px Georgia, serif";
+          ctx.fillText(["I", "II", "III"][index], 51, y - 20);
+          ctx.fillStyle = "rgba(58, 76, 67, .57)";
+          ctx.font = "8px 'Trebuchet MS', sans-serif";
+          ctx.fillText(["UPPER", "MIDDLE", "LOWER"][index], 49, y - 5);
+
+          ctx.strokeStyle = "rgba(81, 104, 87, .46)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 8]);
+          ctx.beginPath(); ctx.moveTo(107, y + 13); ctx.lineTo(946, y + 13); ctx.stroke();
+          ctx.setLineDash([]);
+
+          for (let mark = 0; mark < 14; mark++) {
+            const x = 130 + mark * 59;
+            ctx.fillStyle = "rgba(83, 91, 68, .25)";
+            ctx.fillRect(x, y + 23, 2, 6);
+          }
+        });
+
+        ctx.fillStyle = "rgba(164, 119, 57, .18)";
+        ctx.fillRect(GATE_X - 57, 198, 118, 371);
+        ctx.fillStyle = "rgba(151, 105, 50, .15)";
+        ctx.fillRect(GATE_X - 24, 198, 52, 371);
+        ctx.strokeStyle = "rgba(116, 77, 41, .83)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(GATE_X - 32, 198); ctx.lineTo(GATE_X - 32, 568); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(GATE_X + 32, 198); ctx.lineTo(GATE_X + 32, 568); ctx.stroke();
+        ctx.fillStyle = "#735433";
+        ctx.beginPath(); ctx.arc(GATE_X - 32, 208, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(GATE_X + 32, 208, 3, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = "rgba(87, 67, 43, .76)";
+        ctx.font = "8px 'Trebuchet MS', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("TIMING WINDOW", GATE_X, 576);
+        ctx.textAlign = "left";
+      }
+
+      function drawCrate(item) {
+        const y = LANE_Y[item.lane] + Math.sin(item.bob) * 2;
+        const color = colors[item.bearing];
+        ctx.save();
+        ctx.translate(item.x, y);
+        ctx.fillStyle = "rgba(60, 53, 39, .2)";
+        ctx.fillRect(-24, 18, 48, 5);
+        ctx.fillStyle = "#68563b";
+        ctx.fillRect(-24, -18, 48, 38);
+        ctx.fillStyle = color;
+        ctx.fillRect(-21, -16, 42, 33);
+        ctx.strokeStyle = "rgba(57, 53, 38, .72)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-21, -16, 42, 33);
+        ctx.fillStyle = "rgba(54, 51, 40, .23)";
+        ctx.fillRect(-21, -16, 42, 5);
+        ctx.strokeStyle = "rgba(66, 58, 41, .65)";
+        ctx.beginPath(); ctx.moveTo(-17, -10); ctx.lineTo(17, -10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-17, 12); ctx.lineTo(17, 12); ctx.stroke();
+        ctx.fillStyle = "#f3e5bf";
+        ctx.font = "bold 17px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(BEARINGS[item.bearing], 0, 1);
+        ctx.restore();
+      }
+
+      function drawDial() {
+        const x = 918;
+        const y = 520;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(77, 67, 43, .68)";
+        ctx.font = "8px 'Trebuchet MS', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("RHEOSTAT", 0, -45);
+        ctx.strokeStyle = "rgba(89, 79, 54, .62)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke();
+        const angle = bearing * Math.PI / 2 - Math.PI / 2;
+        ctx.fillStyle = "#9c6241";
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * 22, Math.sin(angle) * 22);
+        ctx.lineTo(Math.cos(angle + 2.55) * 4, Math.sin(angle + 2.55) * 4);
+        ctx.lineTo(Math.cos(angle - 2.55) * 4, Math.sin(angle - 2.55) * 4);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#5b4a32";
+        ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(69, 64, 46, .8)";
+        ctx.font = "bold 8px Georgia, serif";
+        ctx.fillText(BEARINGS[bearing], 0, 39);
+        ctx.restore();
+      }
+
+      function drawParticles(dt) {
+        particles = particles.filter(particle => particle.life > 0);
+        particles.forEach(particle => {
+          particle.life -= dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.vx *= .97;
+          particle.vy *= .97;
+          ctx.globalAlpha = Math.max(0, particle.life * 1.5);
+          ctx.fillStyle = particle.color;
+          ctx.fillRect(particle.x, particle.y, 3, 3);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function render(dt) {
+        drawBackground();
+        drawLanes();
+        cargo.forEach(drawCrate);
+        drawDial();
+        drawParticles(dt);
+      }
+
+      function update(dt) {
+        if (!running) return;
+        elapsed += dt;
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnCargo();
+          spawnTimer = Math.max(.62, 1.42 - elapsed * .008) + Math.random() * .38;
+        }
+
+        for (let i = cargo.length - 1; i >= 0; i--) {
+          const item = cargo[i];
+          item.x -= item.speed * dt;
+          item.bob += dt * 3;
+          if (item.x < GATE_X - 58) {
+            cargo.splice(i, 1);
+            hull -= 1;
+            streak = 0;
+            setMessage("A crate slipped past the dispatch gate.", "bad", 1.8);
+            burst(GATE_X - 42, LANE_Y[item.lane], "#b96d50");
+            if (hull <= 0) {
+              updateHud();
+              endGame();
+              break;
+            }
+          }
+        }
+
+        if (messageTimer > 0) {
+          messageTimer -= dt;
+          if (messageTimer <= 0 && running) {
+            statusText.textContent = "Set " + fullBearing(bearing).toLowerCase() + ", select a lane, and dispatch at the gate.";
+            statusText.dataset.tone = "";
+          }
+        }
+        updateHud();
+      }
+
+      function frame(now) {
+        const dt = Math.min((now - (lastFrame || now)) / 1000, .05);
+        lastFrame = now;
+        update(dt);
+        render(dt);
+        requestAnimationFrame(frame);
+      }
+
+      function canvasPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) / rect.width * WIDTH,
+          y: (event.clientY - rect.top) / rect.height * HEIGHT
+        };
+      }
+
+      canvas.addEventListener("click", event => {
+        const point = canvasPoint(event);
+        const laneIndex = LANE_Y.findIndex(y => Math.abs(point.y - y) < 43);
+        if (laneIndex !== -1) selectLane(laneIndex);
+        if (Math.hypot(point.x - 918, point.y - 520) < 38) setBearing(bearing + 1);
+      });
+
+      document.getElementById("bearing-prev").addEventListener("click", () => setBearing(bearing - 1));
+      document.getElementById("bearing-next").addEventListener("click", () => setBearing(bearing + 1));
+      bearingReadout.addEventListener("click", () => setBearing(bearing + 1));
+      document.getElementById("dispatch").addEventListener("click", dispatchCargo);
+      document.querySelectorAll(".lane-controls .lane").forEach(button => {
+        button.addEventListener("click", () => selectLane(Number(button.dataset.lane)));
+      });
+      startButton.addEventListener("click", startGame);
+
+      document.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.code === "ArrowLeft") {
+          event.preventDefault();
+          setBearing(bearing - 1);
+        } else if (event.code === "ArrowRight") {
+          event.preventDefault();
+          setBearing(bearing + 1);
+        } else if (event.code === "Space") {
+          event.preventDefault();
+          if (running) dispatchCargo();
+          else if (!gameOver && !overlay.hidden) startGame();
+        } else if (event.key >= "1" && event.key <= "3") {
+          selectLane(Number(event.key) - 1);
+        } else if (event.key.toLowerCase() === "p") {
+          if (running) pauseGame();
+          else if (!gameOver && !overlay.hidden) startGame();
+        } else if (event.key === "Escape" && running) {
+          pauseGame();
+        }
+      });
+
+      updateHud();
+      render(0);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
