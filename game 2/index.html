@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width=device-width, initial-scale=1.0">
+  <title>Percussion Amphitheater: Sea Lane Navigator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="title-bar">
+      <div>
+        <p class="eyebrow">Percussion Amphitheater</p>
+        <h1>Sea Lane Navigator</h1>
+      </div>
+      <div class="header-actions">
+        <button id="muteButton" class="icon-button" type="button" aria-label="Mute audio">🔊</button>
+        <label class="volume-control">Volume
+          <input id="volumeSlider" type="range" min="0" max="100" value="35">
+        </label>
+      </div>
+    </header>
+
+    <section id="hud" class="hud" aria-label="Game status">
+      <div><span>Level</span><strong id="levelValue">1</strong></div>
+      <div><span>Phase</span><strong id="phaseValue">1/20</strong></div>
+      <div><span>Score</span><strong id="scoreValue">0</strong></div>
+      <div><span>Timer</span><strong id="timerValue">--</strong></div>
+      <div class="meter-block">
+        <span>Detection</span>
+        <div class="meter"><i id="detectionFill"></i></div>
+      </div>
+      <div><span>Sextant</span><strong id="alignmentValue">Not required</strong></div>
+      <div class="objective"><span>Objective</span><strong id="objectiveValue">Move to the beacon.</strong></div>
+      <div class="hud-actions">
+        <button id="pauseButton" type="button">Pause</button>
+        <button id="restartButton" type="button">Restart</button>
+      </div>
+    </section>
+
+    <section id="gameArea" class="game-area">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="Percussion Amphitheater game canvas"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <p id="overlayEyebrow" class="eyebrow">Percussion Amphitheater</p>
+          <h2 id="overlayTitle">Sea Lane Navigator</h2>
+          <p id="overlayText">Chart a safe route through the amphitheater.</p>
+          <div id="menuLevels" class="level-grid"></div>
+          <div class="overlay-actions">
+            <button id="primaryButton" type="button">Enter Amphitheater</button>
+            <button id="secondaryButton" type="button" hidden>Back to Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="instructions">
+      <div><kbd>WASD</kbd> / <kbd>Arrow Keys</kbd> Move</div>
+      <div><kbd>A</kbd> / <kbd>D</kbd> Rotate selected mirror</div>
+      <div><kbd>Space</kbd> Interact / cycle mirrors</div>
+      <div><kbd>R</kbd> Restart · <kbd>Esc</kbd> Pause</div>
+      <p>Mouse: click a mirror to select it, then drag or click its control ring. Click the beacon when it is ready.</p>
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
