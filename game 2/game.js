@@ -358,7 +358,9 @@
     ui.title.textContent = phaseNumber === 20 ? "Master Navigator" : "Safe Lane Charted";
     ui.text.textContent = phaseNumber === 20
       ? "You have mastered every amphitheater current, dampener, and patrol."
-      : `Phase ${phaseNumber} complete. Score +${currentScore}.`;
+      : phaseNumber % 4 === 0
+        ? `Level ${phaseData.level} complete. Phase ${phaseNumber} complete. Score +${currentScore}.`
+        : `Phase ${phaseNumber} complete. Score +${currentScore}.`;
     ui.primary.textContent = phaseNumber === 20 ? "Play Again" : "Continue";
     ui.primary.onclick = () => phaseNumber === 20 ? loadPhase(1) : loadPhase(phaseNumber + 1);
     ui.secondary.textContent = "Back to Menu";
@@ -428,6 +430,7 @@
   function render() {
     ctx.clearRect(0, 0, W, H);
     drawOcean();
+    if (!phaseData || !player) return;
     drawSafeLane();
     drawBeacon();
     drawDampeners();
@@ -710,6 +713,8 @@
       if (distance(point, n) < n.r + 14) {
         selectedNode = i;
         mouse.draggingNode = i;
+        n.angle = normalizeAngle(Math.atan2(point.y - n.y, point.x - n.x));
+        n.current = n.angle;
         return;
       }
     }
