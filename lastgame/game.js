@@ -317,6 +317,11 @@
       emitSound(isAligned(node) ? 660 : 350, .07, "sine");
       setStatus(isAligned(node) ? `Node ${game.selectedNode + 1} is in tune.` : `Node ${game.selectedNode + 1} turned.`);
     }
+    reconcileAlignment();
+    updateHud();
+  }
+
+  function reconcileAlignment() {
     game.nodes.forEach((current, i) => {
       if (isAligned(current) && !game.alignedAwarded.has(i)) {
         game.alignedAwarded.add(i);
@@ -330,8 +335,10 @@
       setStatus("All mirrors aligned. The safe lane is charted.");
       emitSound(840, .23, "sine");
       burst(878, 300, "#78d8ce", 32);
+    } else if (alignedCount() < game.nodes.length && game.routeReady) {
+      game.routeReady = false;
+      setStatus("A mirror slipped out of tune. Restore the whole array.");
     }
-    updateHud();
   }
 
   function update(dt) {
@@ -1086,6 +1093,7 @@
     const point = canvasPoint(event);
     const degrees = normalizeDegrees(Math.round(Math.atan2(point.y - node.y, point.x - node.x) * 180 / Math.PI / 15) * 15);
     node.angle = degrees;
+    reconcileAlignment();
     updateHud();
   }
 
@@ -1099,7 +1107,7 @@
     else if (action === "instructions") showInstructions();
     else if (action === "pause") pauseGame();
     else if (action === "resume") pauseGame();
-    else if (action === "restart" && game.level) initLevel(game.levelIndex);
+    else if (action === "restart" && game.level && ["playing", "paused", "failed", "won"].includes(game.mode)) initLevel(game.levelIndex);
     else if (action === "next") initLevel(Math.min(game.levelIndex + 1, levels.length - 1));
     else if (action === "level") {
       const index = Number(button.dataset.level);
@@ -1119,6 +1127,8 @@
       return;
     }
     if (key === "r" && game.level) { initLevel(game.levelIndex); return; }
+    if (key === "enter" && game.mode === "menu") { initLevel(0); return; }
+    if (key === "enter" && game.mode === "paused") { pauseGame(); return; }
     if (game.mode !== "playing") return;
     if (key === "arrowleft" || key === "a" && event.altKey) { tuneNode(-1); return; }
     if (key === "arrowright" || key === "d" && event.altKey) { tuneNode(1); return; }
