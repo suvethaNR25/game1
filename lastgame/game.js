@@ -4,12 +4,15 @@
   const WIDTH = 1000;
   const HEIGHT = 600;
   const TAU = Math.PI * 2;
+  const PHASES_PER_LEVEL = 4;
+  const TOTAL_PHASES = 20;
   const canvas = document.querySelector("#game-canvas");
   const ctx = canvas.getContext("2d");
   const overlay = document.querySelector("#overlay");
   const ui = {
     title: document.querySelector("#level-title"),
     levelNumber: document.querySelector("#level-number"),
+    phase: document.querySelector("#phase-label"),
     objective: document.querySelector("#objective-copy"),
     score: document.querySelector("#score-value"),
     timer: document.querySelector("#timer-value"),
@@ -113,6 +116,7 @@
   const game = {
     mode: "menu",
     levelIndex: 0,
+    phaseIndex: 0,
     level: null,
     player: { x: 86, y: 300, r: 12, vx: 0, vy: 0 },
     nodes: [],
@@ -151,6 +155,58 @@
   const normalizeDegrees = degrees => ((degrees % 360) + 360) % 360;
   const angleDifference = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
+  const phaseConfigs = levels.flatMap((level, levelIndex) =>
+    Array.from({ length: PHASES_PER_LEVEL }, (_, phaseInLevel) => {
+      const phaseIndex = levelIndex * PHASES_PER_LEVEL + phaseInLevel;
+      const phaseShift = phaseInLevel * 15;
+      let dampeners = level.dampeners.map((item, index) => ({
+        ...item,
+        phase: item.phase + phaseInLevel * .73 + index * .21
+      }));
+      let sentries = level.sentries.map((item, index) => ({
+        ...item,
+        phase: item.phase + phaseInLevel * .57 + index * .31
+      }));
+      let shoals = level.shoals.map((item, index) => ({
+        ...item,
+        phase: item.phase + phaseInLevel * .81 + index * .38,
+        speed: item.speed * (1 + phaseInLevel * .055)
+      }));
+
+      if (levelIndex === 0 && phaseInLevel < 2) shoals = [];
+      if (levelIndex === 2 && phaseInLevel === 0) sentries = [];
+      if (levelIndex === 3 && phaseInLevel === 0) dampeners = [];
+      if (levelIndex === 4 && phaseInLevel === 0) {
+        dampeners = [];
+        sentries = [];
+        shoals = shoals.slice(0, 2);
+      }
+      if (levelIndex === 4 && phaseInLevel === 1) sentries = [];
+      if (levelIndex === 4 && phaseInLevel === 2) dampeners = dampeners.slice(0, 2);
+
+      const phaseObjectives = [
+        level.objective,
+        `The chart shifts by a new pitch. Retune the array and read the changed current.`,
+        `The shoals have shifted their rhythm. Find a clear moment and hold your course.`,
+        `Final passage for this chart: align every mirror and reach the beacon before the tide.`
+      ];
+
+      return {
+        ...level,
+        nodes: level.nodes.map(node => ({ ...node, target: normalizeDegrees(node.target + phaseShift) })),
+        shoals,
+        dampeners,
+        sentries,
+        time: Math.max(72, level.time - phaseInLevel * 7),
+        targetTime: Math.max(55, level.targetTime - phaseInLevel * 4),
+        objective: phaseObjectives[phaseInLevel],
+        phaseIndex,
+        phaseInLevel,
+        levelIndex
+      };
+    })
+  );
+
   function circleCircle(a, b) {
     return distance(a, b) <= a.r + b.r;
   }
@@ -175,7 +231,7 @@
       const saved = JSON.parse(localStorage.getItem("marimba-sextant-progress") || "{}");
       game.unlocked = clamp(Number(saved.unlocked) || 0, 0, levels.length - 1);
       game.completed = Array.isArray(saved.completed)
-        ? saved.completed.filter(index => Number.isInteger(index) && index >= 0 && index < levels.length)
+        ? saved.completed.filter(index => Number.isInteger(index) && index >= 0 && index < TOTAL_PHASES)
         : [];
       game.score = Math.max(0, Number(saved.score) || 0);
     } catch (error) {
@@ -216,10 +272,11 @@
     saveProgress();
   }
 
-  function initLevel(index) {
-    if (index < 0 || index > game.unlocked) return;
-    game.levelIndex = index;
-    game.level = levels[index];
+  function initPhase(index) {
+    if (index < 0 || index >= TOTAL_PHASES || Math.floor(index / PHASES_PER_LEVEL) > game.unlocked) return;
+    game.phaseIndex = index;
+    game.levelIndex = Math.floor(index / PHASES_PER_LEVEL);
+    game.level = phaseConfigs[index];
     game.player = { x: 82, y: 300, r: 12, vx: 0, vy: 0 };
     game.nodes = game.level.nodes.map((node, i) => ({
       ...node,
@@ -260,17 +317,18 @@
     if (!game.level) return;
     ui.title.textContent = game.level.name;
     ui.levelNumber.textContent = `0${game.levelIndex + 1} / 05`;
+    ui.phase.textContent = `PHASE ${game.phaseIndex + 1} / ${TOTAL_PHASES}`;
     ui.objective.textContent = game.level.objective;
     ui.score.textContent = String(game.score).padStart(5, "0");
     ui.timer.textContent = formatTime(game.remaining);
-    ui.progress.style.width = `${(game.levelIndex / (levels.length - 1)) * 100}%`;
+    ui.progress.style.width = `${game.phaseIndex / (TOTAL_PHASES - 1) * 100}%`;
     ui.alignment.textContent = `${alignedCount()} / ${game.nodes.length}`;
     ui.alignmentBar.style.width = `${game.nodes.length ? alignedCount() / game.nodes.length * 100 : 0}%`;
     ui.selectedNode.textContent = `NODE ${String(game.selectedNode + 1).padStart(2, "0")}`;
     ui.selectedAngle.textContent = `${Math.round(game.nodes[game.selectedNode]?.angle ?? 0)}°`;
     ui.sextantHint.textContent = game.routeReady
       ? "Array aligned. Follow the cyan lane to the beacon."
-      : "Arrow keys / A-D tune. Up / Down select a mirror.";
+      : "← / → tune. ↑ / ↓ select a mirror.";
     ui.hazard.textContent = hazardDescription();
     ui.weather.textContent = `${game.level.shoals.length ? "SWELL" : "CALM"} / ${String(2 + game.levelIndex * 3).padStart(2, "0")} KTS`;
     const pct = clamp(game.awareness, 0, 100);
@@ -565,6 +623,7 @@
   function updatePanelForMenu() {
     ui.title.textContent = "A quiet sea awaits.";
     ui.levelNumber.textContent = "—";
+    ui.phase.textContent = "PHASE — / 20";
     ui.objective.textContent = "Choose a voyage and tune the sextant to reveal a safe lane.";
     ui.timer.textContent = "—:—";
     ui.alignment.textContent = "0 / 0";
@@ -1167,10 +1226,8 @@
     requestAnimationFrame(startLoop);
   }
 
-  overlay.addEventListener("click", handleAction);
   document.addEventListener("click", event => {
-    const button = event.target.closest("[data-action]");
-    if (button && !overlay.contains(button)) handleAction(event);
+    if (event.target instanceof Element && event.target.closest("[data-action]")) handleAction(event);
   });
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("keyup", handleKeyUp);
