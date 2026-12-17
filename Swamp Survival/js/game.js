@@ -2,6 +2,11 @@ const canvas = document.getElementById("game-canvas");
 const context = canvas.getContext("2d");
 const staminaBar = document.getElementById("stamina-bar");
 const staminaFill = document.getElementById("stamina-fill");
+const staminaValue = document.getElementById("stamina-value");
+const currentLevelValue = document.getElementById("current-level");
+const scoreValue = document.getElementById("score-value");
+const survivalTimer = document.getElementById("survival-timer");
+const resourceValue = document.getElementById("resource-value");
 const levelOverlay = document.getElementById("level-overlay");
 const levelTitle = document.getElementById("level-title");
 const levelInstructions = document.getElementById("level-instructions");
@@ -14,12 +19,19 @@ const world = {
 };
 
 const level = {
+  number: 1,
+  title: "Swamp Beginning",
   start: [0.08, 0.9],
   exit: [0.93, 0.15]
 };
 
 let gameState = "intro";
 let streamSegments = [];
+let score = 0;
+let survivalTime = 0;
+let collectedResources = 0;
+let displayedTime = "";
+let collectionEffects = [];
 
 const player = {
   x: 0,
@@ -48,7 +60,7 @@ const grassPatches = [
 ];
 
 const stones = [
-  [0.23, 0.67, 0.8], [0.48, 0.34, 0.8], [0.76, 0.57, 0.8]
+  [0.23, 0.67, 0.8], [0.36, 0.36, 0.8], [0.76, 0.57, 0.8]
 ];
 
 const banks = [
@@ -58,6 +70,21 @@ const banks = [
 const bridges = [
   [0.52, 0.52, 1]
 ];
+
+const resources = [
+  { type: "food", label: "Food", x: 0.22, y: 0.82, points: 100, collected: false },
+  { type: "water", label: "Water", x: 0.4, y: 0.68, points: 100, collected: false },
+  { type: "energy", label: "Energy", x: 0.73, y: 0.2, points: 150, collected: false },
+  { type: "food", label: "Food", x: 0.58, y: 0.78, points: 100, collected: false },
+  { type: "water", label: "Water", x: 0.88, y: 0.7, points: 100, collected: false },
+  { type: "energy", label: "Energy", x: 0.55, y: 0.34, points: 150, collected: false }
+];
+
+const resourceColors = {
+  food: "#f18e61",
+  water: "#63d7e8",
+  energy: "#f4d45d"
+};
 
 function rebuildStreamSegments() {
   const curves = [[[-0.08, 0.52], [0.25, 0.48], [0.75, 0.56], [1.08, 0.52]]];
@@ -148,13 +175,20 @@ function startLevel() {
   player.x = level.start[0] * world.width;
   player.y = level.start[1] * world.height;
   player.stamina = player.maxStamina;
+  score = 0;
+  survivalTime = 0;
+  collectedResources = 0;
+  displayedTime = "";
+  collectionEffects = [];
+  for (const resource of resources) resource.collected = false;
   pressedKeys.clear();
-  levelTitle.textContent = "Swamp Beginning";
-  levelInstructions.textContent = "Follow the muddy trail to the glowing exit. Move with WASD or the arrow keys. Release the keys to rest and recover stamina; at zero, you move slowly.";
+  levelTitle.textContent = level.title;
+  levelInstructions.textContent = "Move with WASD or arrow keys. Follow the trail over the bridge to EXIT. Collect food, water, and energy supplies for points. Moving drains stamina; rest to recover.";
   levelStartButton.textContent = "Start level";
   gameState = "playing";
   levelOverlay.hidden = true;
   updateStaminaDisplay();
+  updateHUD();
   canvas.focus();
 }
 
@@ -162,11 +196,13 @@ function completeLevel() {
   if (gameState !== "playing") return;
 
   gameState = "complete";
+  score += 250;
   pressedKeys.clear();
   levelTitle.textContent = "Level complete!";
   levelInstructions.textContent = "You found the exit. Great work following the trail and saving your stamina.";
   levelStartButton.textContent = "Play again";
   levelOverlay.hidden = false;
+  updateHUD();
   levelStartButton.focus();
 }
 
@@ -174,6 +210,10 @@ levelStartButton.addEventListener("click", startLevel);
 
 function update(deltaTime) {
   if (gameState !== "playing") return;
+
+  survivalTime += deltaTime;
+  updateCollectionEffects(deltaTime);
+  collectResources();
 
   let horizontal = 0;
   let vertical = 0;
@@ -186,6 +226,7 @@ function update(deltaTime) {
   if (!horizontal && !vertical) {
     player.stamina = Math.min(player.maxStamina, player.stamina + 12 * deltaTime);
     updateStaminaDisplay();
+    updateHUD();
     return;
   }
 
@@ -200,7 +241,9 @@ function update(deltaTime) {
   if (player.x !== startX || player.y !== startY) {
     player.stamina = Math.max(0, player.stamina - 20 * deltaTime);
   }
+  collectResources();
   updateStaminaDisplay();
+  updateHUD();
 
   const [exitX, exitY] = point(level.exit[0], level.exit[1]);
   if (Math.hypot(player.x - exitX, player.y - exitY) <= player.radius + 22 * world.scale) {
@@ -213,6 +256,53 @@ function updateStaminaDisplay() {
   staminaFill.style.width = `${percentage}%`;
   staminaBar.setAttribute("aria-valuenow", String(Math.round(player.stamina)));
   staminaBar.classList.toggle("game__stamina-bar--low", percentage <= 25);
+  staminaValue.textContent = `${Math.ceil(player.stamina)}%`;
+}
+
+function updateHUD() {
+  const levelLabel = `${level.number} · ${level.title}`;
+  const scoreLabel = String(score);
+  const resourceLabel = `${collectedResources} / ${resources.length}`;
+  if (currentLevelValue.textContent !== levelLabel) currentLevelValue.textContent = levelLabel;
+  if (scoreValue.textContent !== scoreLabel) scoreValue.textContent = scoreLabel;
+  if (resourceValue.textContent !== resourceLabel) resourceValue.textContent = resourceLabel;
+
+  const totalSeconds = Math.floor(survivalTime);
+  const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+  const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+  const formattedTime = `${minutes}:${seconds}`;
+  if (displayedTime !== formattedTime) {
+    survivalTimer.textContent = formattedTime;
+    displayedTime = formattedTime;
+  }
+}
+
+function collectResources() {
+  for (const resource of resources) {
+    if (resource.collected) continue;
+
+    const [resourceX, resourceY] = point(resource.x, resource.y);
+    if (Math.hypot(player.x - resourceX, player.y - resourceY) > player.radius + 14 * world.scale) {
+      continue;
+    }
+
+    resource.collected = true;
+    collectedResources += 1;
+    score += resource.points;
+    collectionEffects.push({
+      type: resource.type,
+      label: resource.label,
+      points: resource.points,
+      x: player.x,
+      y: player.y,
+      age: 0
+    });
+  }
+}
+
+function updateCollectionEffects(deltaTime) {
+  for (const effect of collectionEffects) effect.age += deltaTime;
+  collectionEffects = collectionEffects.filter((effect) => effect.age < 0.8);
 }
 
 function isInsideBridge(x, y) {
@@ -604,6 +694,89 @@ function drawLevelMarkers(time) {
   context.fillText("EXIT", exitX, exitY - 29 * world.scale);
 }
 
+function drawResources(time) {
+  for (const resource of resources) {
+    if (resource.collected) continue;
+
+    const [x, y] = point(resource.x, resource.y);
+    const pulse = 0.85 + Math.sin(time / 240 + x) * 0.12;
+    const glow = context.createRadialGradient(x, y, 1, x, y, 23 * world.scale);
+    glow.addColorStop(0, `${resourceColors[resource.type]}bb`);
+    glow.addColorStop(1, `${resourceColors[resource.type]}00`);
+    context.fillStyle = glow;
+    context.beginPath();
+    context.arc(x, y, 23 * world.scale, 0, Math.PI * 2);
+    context.fill();
+
+    context.save();
+    context.translate(x, y);
+    context.scale(world.scale * pulse, world.scale * pulse);
+    context.fillStyle = resourceColors[resource.type];
+    context.strokeStyle = "#243b31";
+    context.lineWidth = 1.5;
+    context.beginPath();
+
+    if (resource.type === "food") {
+      context.ellipse(0, 1, 6, 6.5, 0, 0, Math.PI * 2);
+      context.fill();
+      context.beginPath();
+      context.moveTo(0, -4);
+      context.lineTo(1, -8);
+      context.stroke();
+      context.fillStyle = "#c5e17a";
+      context.beginPath();
+      context.ellipse(3, -6, 3, 1.5, -0.4, 0, Math.PI * 2);
+      context.fill();
+    } else if (resource.type === "water") {
+      context.moveTo(0, -8);
+      context.bezierCurveTo(-3, -3, -7, 2, 0, 7);
+      context.bezierCurveTo(7, 2, 3, -3, 0, -8);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    } else {
+      context.moveTo(-2, -8);
+      context.lineTo(4, -2);
+      context.lineTo(1, -1);
+      context.lineTo(3, 8);
+      context.lineTo(-4, 1);
+      context.lineTo(-1, 0);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+    context.restore();
+  }
+}
+
+function drawCollectionEffects() {
+  for (const effect of collectionEffects) {
+    const progress = effect.age / 0.8;
+    const opacity = 1 - progress;
+    const color = resourceColors[effect.type];
+    const rise = (12 + progress * 24) * world.scale;
+
+    context.save();
+    context.globalAlpha = opacity;
+    context.strokeStyle = color;
+    context.lineWidth = 2 * world.scale;
+    context.beginPath();
+    context.arc(
+      effect.x,
+      effect.y,
+      (8 + progress * 22) * world.scale,
+      0,
+      Math.PI * 2
+    );
+    context.stroke();
+    context.fillStyle = "#fff4cc";
+    context.font = `700 ${12 * world.scale}px system-ui, sans-serif`;
+    context.textAlign = "center";
+    context.fillText(`${effect.label} +${effect.points}`, effect.x, effect.y - rise);
+    context.restore();
+  }
+}
+
 function draw(time) {
   if (!world.width || !world.height) return;
 
@@ -622,7 +795,9 @@ function draw(time) {
   for (const [x, y, size] of trees) drawTree(x, y, size);
 
   drawLevelMarkers(time);
+  drawResources(time);
   drawPlayer();
+  drawCollectionEffects();
 }
 
 let previousTime = 0;

@@ -15,18 +15,41 @@
         <p>Level 1 · Swamp Beginning</p>
       </header>
 
-      <section class="game__stamina" aria-label="Player stamina">
-        <div class="game__stamina-label">Stamina</div>
-        <div
-          class="game__stamina-bar"
-          id="stamina-bar"
-          role="progressbar"
-          aria-label="Stamina"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="100"
-        >
-          <div class="game__stamina-fill" id="stamina-fill"></div>
+      <section class="game__hud" aria-label="Game status">
+        <div class="game__hud-level">
+          <span>Current level</span>
+          <strong id="current-level">1 · Swamp Beginning</strong>
+        </div>
+        <div class="game__hud-stats">
+          <div class="game__hud-stat">
+            <span>Score</span>
+            <strong id="score-value">0</strong>
+          </div>
+          <div class="game__hud-stat">
+            <span>Time</span>
+            <strong id="survival-timer">00:00</strong>
+          </div>
+          <div class="game__hud-stat">
+            <span>Supplies</span>
+            <strong id="resource-value">0 / 6</strong>
+          </div>
+        </div>
+        <div class="game__hud-stamina">
+          <div class="game__stamina-label">
+            <span>Stamina</span>
+            <strong id="stamina-value">100%</strong>
+          </div>
+          <div
+            class="game__stamina-bar"
+            id="stamina-bar"
+            role="progressbar"
+            aria-label="Stamina"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          >
+            <div class="game__stamina-fill" id="stamina-fill"></div>
+          </div>
         </div>
       </section>
 
@@ -42,8 +65,9 @@
           <p class="game__level-number">Level 1</p>
           <h2 id="level-title">Swamp Beginning</h2>
           <p id="level-instructions">
-            Follow the muddy trail to the glowing exit. Move with WASD or the arrow keys.
-            Release the keys to rest and recover stamina; at zero, you move slowly.
+            Move with WASD or arrow keys. Follow the trail over the bridge to EXIT.
+            Collect food, water, and energy supplies for points. Moving drains stamina; rest to recover.
+            At zero, movement slows.
           </p>
           <button class="game__level-start" id="level-start" type="button">Start level</button>
         </div>

@@ -51,27 +51,79 @@ body {
   text-transform: uppercase;
 }
 
-.game__stamina {
+.game__hud {
   position: absolute;
   z-index: 1;
   top: max(22px, env(safe-area-inset-top));
   right: max(22px, env(safe-area-inset-right));
-  width: min(220px, 34vw);
-  padding: 10px 12px;
+  width: min(250px, 36vw);
+  padding: 13px 15px;
   border: 1px solid rgb(226 234 183 / 35%);
-  border-radius: 10px;
-  background: rgb(18 47 39 / 82%);
-  box-shadow: 0 4px 18px rgb(10 31 25 / 25%);
+  border-radius: 14px;
+  background: rgb(18 47 39 / 90%);
+  box-shadow: 0 8px 26px rgb(10 31 25 / 30%);
   backdrop-filter: blur(8px);
 }
 
-.game__stamina-label {
-  margin-bottom: 6px;
-  color: #f0f0d0;
-  font-size: 0.72rem;
+.game__hud-level {
+  display: grid;
+  gap: 3px;
+  padding-bottom: 10px;
+}
+
+.game__hud-level span,
+.game__hud-stat span {
+  color: #b7c9a1;
+  font-size: 0.67rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.game__hud-level strong {
+  color: #f3f5cb;
+  font-size: 0.98rem;
+}
+
+.game__hud-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  padding: 9px 0;
+  border-top: 1px solid rgb(226 234 183 / 18%);
+  border-bottom: 1px solid rgb(226 234 183 / 18%);
+}
+
+.game__hud-stat {
+  display: grid;
+  gap: 3px;
+}
+
+.game__hud-stat strong {
+  color: #f0f0d0;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game__hud-stamina {
+  padding-top: 9px;
+}
+
+.game__stamina-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: #f0f0d0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.game__stamina-label strong {
+  color: #d8e89d;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .game__stamina-bar {
@@ -109,6 +161,9 @@ body {
 
 .game__level-card {
   width: min(460px, 100%);
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   padding: clamp(24px, 5vw, 38px);
   border: 1px solid rgb(226 234 183 / 38%);
   border-radius: 18px;
@@ -201,10 +256,37 @@ body {
     left: max(16px, env(safe-area-inset-left));
   }
 
-  .game__stamina {
-    top: max(14px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
-    width: min(160px, 38vw);
+  .game__hud {
+    top: max(86px, calc(env(safe-area-inset-top) + 72px));
+    right: 12px;
+    width: min(230px, calc(100% - 24px));
+    padding: 10px 12px;
+  }
+
+  .game__level-overlay {
+    padding: 12px;
+  }
+
+  .game__level-card {
+    padding: 18px;
+  }
+
+  .game__level-number {
+    margin-bottom: 5px;
+  }
+
+  .game__level-card h2 {
+    font-size: clamp(1.45rem, 6vw, 1.8rem);
+  }
+
+  .game__level-card p:not(.game__level-number) {
+    margin: 10px 0 16px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+
+  .game__level-start {
+    padding: 10px 20px;
   }
 
   .game__controls {
