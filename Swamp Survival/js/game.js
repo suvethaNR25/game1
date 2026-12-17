@@ -1,5 +1,7 @@
 const canvas = document.getElementById("game-canvas");
 const context = canvas.getContext("2d");
+const staminaBar = document.getElementById("stamina-bar");
+const staminaFill = document.getElementById("stamina-fill");
 
 const world = {
   width: 0,
@@ -13,7 +15,9 @@ const player = {
   x: 0,
   y: 0,
   radius: 20,
-  speed: 220
+  speed: 220,
+  stamina: 100,
+  maxStamina: 100
 };
 
 const waterPlants = [
@@ -146,9 +150,31 @@ function update(deltaTime) {
   if (pressedKeys.has("ArrowUp") || pressedKeys.has("w")) vertical -= 1;
   if (pressedKeys.has("ArrowDown") || pressedKeys.has("s")) vertical += 1;
 
+  if (!horizontal && !vertical) {
+    player.stamina = Math.min(player.maxStamina, player.stamina + 12 * deltaTime);
+    updateStaminaDisplay();
+    return;
+  }
+
   const length = Math.hypot(horizontal, vertical) || 1;
-  moveAxis((horizontal / length) * player.speed * deltaTime, "x");
-  moveAxis((vertical / length) * player.speed * deltaTime, "y");
+  const startX = player.x;
+  const startY = player.y;
+  const exhaustedSpeed = player.stamina === 0 ? 0.35 : 1;
+  const movement = player.speed * exhaustedSpeed * deltaTime;
+  moveAxis((horizontal / length) * movement, "x");
+  moveAxis((vertical / length) * movement, "y");
+
+  if (player.x !== startX || player.y !== startY) {
+    player.stamina = Math.max(0, player.stamina - 20 * deltaTime);
+  }
+  updateStaminaDisplay();
+}
+
+function updateStaminaDisplay() {
+  const percentage = (player.stamina / player.maxStamina) * 100;
+  staminaFill.style.width = `${percentage}%`;
+  staminaBar.setAttribute("aria-valuenow", String(Math.round(player.stamina)));
+  staminaBar.classList.toggle("game__stamina-bar--low", percentage <= 25);
 }
 
 function isInsideBridge(x, y) {

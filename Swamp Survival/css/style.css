@@ -51,6 +51,48 @@ body {
   text-transform: uppercase;
 }
 
+.game__stamina {
+  position: absolute;
+  z-index: 1;
+  top: max(22px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  width: min(220px, 34vw);
+  padding: 10px 12px;
+  border: 1px solid rgb(226 234 183 / 35%);
+  border-radius: 10px;
+  background: rgb(18 47 39 / 82%);
+  box-shadow: 0 4px 18px rgb(10 31 25 / 25%);
+  backdrop-filter: blur(8px);
+}
+
+.game__stamina-label {
+  margin-bottom: 6px;
+  color: #f0f0d0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.game__stamina-bar {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(8 24 21 / 75%);
+}
+
+.game__stamina-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: #b7d76c;
+  transition: width 100ms linear, background-color 200ms ease;
+}
+
+.game__stamina-bar--low .game__stamina-fill {
+  background: #d98652;
+}
+
 .game__canvas {
   display: block;
   width: 100%;
@@ -89,6 +131,12 @@ body {
   .game__header {
     top: max(16px, env(safe-area-inset-top));
     left: max(16px, env(safe-area-inset-left));
+  }
+
+  .game__stamina {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    width: min(160px, 38vw);
   }
 
   .game__controls {

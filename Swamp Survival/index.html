@@ -15,6 +15,21 @@
         <p>Explore the wild wetlands</p>
       </header>
 
+      <section class="game__stamina" aria-label="Player stamina">
+        <div class="game__stamina-label">Stamina</div>
+        <div
+          class="game__stamina-bar"
+          id="stamina-bar"
+          role="progressbar"
+          aria-label="Stamina"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        >
+          <div class="game__stamina-fill" id="stamina-fill"></div>
+        </div>
+      </section>
+
       <canvas
         class="game__canvas"
         id="game-canvas"
