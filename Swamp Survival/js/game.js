@@ -2,6 +2,10 @@ const canvas = document.getElementById("game-canvas");
 const context = canvas.getContext("2d");
 const staminaBar = document.getElementById("stamina-bar");
 const staminaFill = document.getElementById("stamina-fill");
+const levelOverlay = document.getElementById("level-overlay");
+const levelTitle = document.getElementById("level-title");
+const levelInstructions = document.getElementById("level-instructions");
+const levelStartButton = document.getElementById("level-start");
 
 const world = {
   width: 0,
@@ -9,6 +13,12 @@ const world = {
   scale: 1
 };
 
+const level = {
+  start: [0.08, 0.9],
+  exit: [0.93, 0.15]
+};
+
+let gameState = "intro";
 let streamSegments = [];
 
 const player = {
@@ -27,9 +37,8 @@ const waterPlants = [
 ];
 
 const trees = [
-  [0.04, 0.2, 0.88], [0.2, 0.08, 0.73], [0.49, 0.08, 0.53],
-  [0.8, 0.08, 0.78], [0.98, 0.29, 0.93], [0.96, 0.8, 0.82],
-  [0.75, 0.96, 0.75], [0.38, 0.95, 0.56], [0.08, 0.86, 0.86]
+  [0.08, 0.2, 0.75], [0.28, 0.57, 0.65],
+  [0.72, 0.8, 0.68], [0.96, 0.4, 0.72]
 ];
 
 const grassPatches = [
@@ -39,26 +48,19 @@ const grassPatches = [
 ];
 
 const stones = [
-  [0.25, 0.72, 0.78], [0.38, 0.68, 0.54], [0.69, 0.45, 0.75],
-  [0.75, 0.42, 0.48], [0.3, 0.84, 0.54], [0.86, 0.38, 0.6]
+  [0.23, 0.67, 0.8], [0.48, 0.34, 0.8], [0.76, 0.57, 0.8]
 ];
 
 const banks = [
-  [0.04, 0.48, 0.15, 0.12], [0.27, 0.17, 0.14, 0.075],
-  [0.89, 0.17, 0.18, 0.1], [0.94, 0.68, 0.14, 0.12],
-  [0.58, 0.91, 0.2, 0.1], [0.09, 0.96, 0.19, 0.09]
+  [0.12, 0.4, 0.07, 0.07], [0.85, 0.85, 0.07, 0.07]
 ];
 
 const bridges = [
-  [0.52, 0.52, 1],
-  [0.82, 0.45, 0.58]
+  [0.52, 0.52, 1]
 ];
 
 function rebuildStreamSegments() {
-  const curves = [
-    [[-0.08, 0.43], [0.18, 0.34], [0.32, 0.51], [0.51, 0.52]],
-    [[0.51, 0.52], [0.7, 0.54], [0.8, 0.43], [1.08, 0.5]]
-  ];
+  const curves = [[[-0.08, 0.52], [0.25, 0.48], [0.75, 0.56], [1.08, 0.52]]];
   streamSegments = [];
 
   for (const curve of curves) {
@@ -129,6 +131,7 @@ const movementKeys = new Set([
 window.addEventListener("keydown", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (movementKeys.has(key)) {
+    if (gameState !== "playing") return;
     event.preventDefault();
     pressedKeys.add(key);
   }
@@ -141,7 +144,37 @@ window.addEventListener("keyup", (event) => {
 
 window.addEventListener("blur", () => pressedKeys.clear());
 
+function startLevel() {
+  player.x = level.start[0] * world.width;
+  player.y = level.start[1] * world.height;
+  player.stamina = player.maxStamina;
+  pressedKeys.clear();
+  levelTitle.textContent = "Swamp Beginning";
+  levelInstructions.textContent = "Follow the muddy trail to the glowing exit. Move with WASD or the arrow keys. Release the keys to rest and recover stamina; at zero, you move slowly.";
+  levelStartButton.textContent = "Start level";
+  gameState = "playing";
+  levelOverlay.hidden = true;
+  updateStaminaDisplay();
+  canvas.focus();
+}
+
+function completeLevel() {
+  if (gameState !== "playing") return;
+
+  gameState = "complete";
+  pressedKeys.clear();
+  levelTitle.textContent = "Level complete!";
+  levelInstructions.textContent = "You found the exit. Great work following the trail and saving your stamina.";
+  levelStartButton.textContent = "Play again";
+  levelOverlay.hidden = false;
+  levelStartButton.focus();
+}
+
+levelStartButton.addEventListener("click", startLevel);
+
 function update(deltaTime) {
+  if (gameState !== "playing") return;
+
   let horizontal = 0;
   let vertical = 0;
 
@@ -168,6 +201,11 @@ function update(deltaTime) {
     player.stamina = Math.max(0, player.stamina - 20 * deltaTime);
   }
   updateStaminaDisplay();
+
+  const [exitX, exitY] = point(level.exit[0], level.exit[1]);
+  if (Math.hypot(player.x - exitX, player.y - exitY) <= player.radius + 22 * world.scale) {
+    completeLevel();
+  }
 }
 
 function updateStaminaDisplay() {
@@ -323,10 +361,10 @@ function drawBanks() {
 
 function traceTrail() {
   context.beginPath();
-  context.moveTo(-0.08 * world.width, 0.98 * world.height);
-  context.bezierCurveTo(0.12 * world.width, 0.78 * world.height, 0.27 * world.width, 0.88 * world.height, 0.39 * world.width, 0.73 * world.height);
-  context.bezierCurveTo(0.51 * world.width, 0.59 * world.height, 0.46 * world.width, 0.51 * world.height, 0.61 * world.width, 0.48 * world.height);
-  context.bezierCurveTo(0.79 * world.width, 0.45 * world.height, 0.86 * world.width, 0.34 * world.height, 1.08 * world.width, 0.12 * world.height);
+  context.moveTo(-0.04 * world.width, 1.02 * world.height);
+  context.bezierCurveTo(0.23 * world.width, 0.8 * world.height, 0.39 * world.width, 0.73 * world.height, 0.52 * world.width, 0.67 * world.height);
+  context.bezierCurveTo(0.52 * world.width, 0.57 * world.height, 0.52 * world.width, 0.47 * world.height, 0.52 * world.width, 0.37 * world.height);
+  context.bezierCurveTo(0.68 * world.width, 0.27 * world.height, 0.84 * world.width, 0.17 * world.height, 1.02 * world.width, 0.08 * world.height);
 }
 
 function drawMuddyPath() {
@@ -349,20 +387,12 @@ function drawMuddyPath() {
   context.stroke();
   context.restore();
 
-  for (const [xRatio, yRatio] of [[0.08, 0.87], [0.17, 0.79], [0.3, 0.79], [0.39, 0.71], [0.51, 0.58], [0.65, 0.47], [0.84, 0.37]]) {
-    const [x, y] = point(xRatio, yRatio);
-    context.fillStyle = "rgb(87 63 42 / 45%)";
-    context.beginPath();
-    context.ellipse(x, y, 13 * world.scale, 3.5 * world.scale, -0.4, 0, Math.PI * 2);
-    context.fill();
-  }
 }
 
 function traceStream() {
   context.beginPath();
-  context.moveTo(-0.08 * world.width, 0.43 * world.height);
-  context.bezierCurveTo(0.18 * world.width, 0.34 * world.height, 0.32 * world.width, 0.51 * world.height, 0.51 * world.width, 0.52 * world.height);
-  context.bezierCurveTo(0.7 * world.width, 0.54 * world.height, 0.8 * world.width, 0.43 * world.height, 1.08 * world.width, 0.5 * world.height);
+  context.moveTo(-0.08 * world.width, 0.52 * world.height);
+  context.bezierCurveTo(0.25 * world.width, 0.48 * world.height, 0.75 * world.width, 0.56 * world.height, 1.08 * world.width, 0.52 * world.height);
 }
 
 function drawStream() {
@@ -543,6 +573,37 @@ function drawPlayer() {
   context.fill();
 }
 
+function drawLevelMarkers(time) {
+  const [startX, startY] = point(level.start[0], level.start[1]);
+  context.fillStyle = "#f3e5a1";
+  context.font = `700 ${12 * world.scale}px system-ui, sans-serif`;
+  context.textAlign = "center";
+  context.fillText("START", startX, startY + 34 * world.scale);
+
+  const [exitX, exitY] = point(level.exit[0], level.exit[1]);
+  const pulse = 0.82 + Math.sin(time / 300) * 0.12;
+  const glow = context.createRadialGradient(exitX, exitY, 2 * world.scale, exitX, exitY, 48 * world.scale);
+  glow.addColorStop(0, "rgb(255 235 135 / 72%)");
+  glow.addColorStop(1, "rgb(255 220 100 / 0%)");
+  context.fillStyle = glow;
+  context.beginPath();
+  context.arc(exitX, exitY, 48 * world.scale, 0, Math.PI * 2);
+  context.fill();
+
+  context.strokeStyle = "#fff1a4";
+  context.lineWidth = 3 * world.scale;
+  context.beginPath();
+  context.arc(exitX, exitY, 18 * world.scale * pulse, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = "#fff1a4";
+  context.beginPath();
+  context.arc(exitX, exitY, 5 * world.scale, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#fff8d1";
+  context.font = `700 ${13 * world.scale}px system-ui, sans-serif`;
+  context.fillText("EXIT", exitX, exitY - 29 * world.scale);
+}
+
 function draw(time) {
   if (!world.width || !world.height) return;
 
@@ -560,6 +621,7 @@ function draw(time) {
   }
   for (const [x, y, size] of trees) drawTree(x, y, size);
 
+  drawLevelMarkers(time);
   drawPlayer();
 }
 

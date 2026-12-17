@@ -93,6 +93,74 @@ body {
   background: #d98652;
 }
 
+.game__level-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(8 25 22 / 48%);
+}
+
+.game__level-overlay[hidden] {
+  display: none;
+}
+
+.game__level-card {
+  width: min(460px, 100%);
+  padding: clamp(24px, 5vw, 38px);
+  border: 1px solid rgb(226 234 183 / 38%);
+  border-radius: 18px;
+  background: rgb(18 47 39 / 96%);
+  color: #eff5dc;
+  text-align: center;
+  box-shadow: 0 16px 48px rgb(4 18 15 / 40%);
+}
+
+.game__level-number {
+  margin: 0 0 8px;
+  color: #d8e89d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.game__level-card h2 {
+  margin: 0;
+  color: #f3f5cb;
+  font-size: clamp(1.7rem, 5vw, 2.25rem);
+}
+
+.game__level-card p:not(.game__level-number) {
+  margin: 14px 0 24px;
+  color: #e3e7c7;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.game__level-start {
+  min-width: 150px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #d8e89d;
+  color: #19362d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.game__level-start:hover {
+  background: #e7f2b8;
+}
+
+.game__level-start:focus-visible {
+  outline: 3px solid #fff1a4;
+  outline-offset: 3px;
+}
+
 .game__canvas {
   display: block;
   width: 100%;

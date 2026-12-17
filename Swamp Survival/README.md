@@ -6,8 +6,7 @@ A small, browser-ready 2D game starter made with HTML5 Canvas, CSS, and vanilla 
 
 Open `index.html` in a modern browser. No installation, build step, or server is required.
 
-Click the game area and move the character with the arrow keys or WASD.
-Trees, rocks, banks, and the stream block movement; cross the stream at the bridges. Stamina drains while moving and recovers at rest. At zero stamina, the player can only move slowly until stamina recovers.
+Start Level 1, **Swamp Beginning**, and follow the muddy trail to the glowing exit. Move with the arrow keys or WASD. Trees, rocks, banks, and the stream block movement; cross the stream at the bridge. Stamina drains while moving and recovers at rest. At zero stamina, the player can only move slowly until stamina recovers.
 
 ## Project structure
 

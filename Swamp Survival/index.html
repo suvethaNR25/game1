@@ -12,7 +12,7 @@
     <main class="game">
       <header class="game__header">
         <h1>Swamp Survival</h1>
-        <p>Explore the wild wetlands</p>
+        <p>Level 1 · Swamp Beginning</p>
       </header>
 
       <section class="game__stamina" aria-label="Player stamina">
@@ -30,6 +30,25 @@
         </div>
       </section>
 
+      <section
+        class="game__level-overlay"
+        id="level-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="level-title"
+        aria-describedby="level-instructions"
+      >
+        <div class="game__level-card">
+          <p class="game__level-number">Level 1</p>
+          <h2 id="level-title">Swamp Beginning</h2>
+          <p id="level-instructions">
+            Follow the muddy trail to the glowing exit. Move with WASD or the arrow keys.
+            Release the keys to rest and recover stamina; at zero, you move slowly.
+          </p>
+          <button class="game__level-start" id="level-start" type="button">Start level</button>
+        </div>
+      </section>
+
       <canvas
         class="game__canvas"
         id="game-canvas"
@@ -41,7 +60,7 @@
 
       <p class="game__controls">
         <span class="game__controls-icon" aria-hidden="true">⌨</span>
-        Click the swamp to play <span aria-hidden="true">·</span> Move with WASD or arrow keys
+        WASD or arrow keys to move <span aria-hidden="true">·</span> Release to rest
       </p>
     </main>
   </body>
