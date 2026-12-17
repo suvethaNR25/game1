@@ -1,12 +1,73 @@
 const canvas = document.getElementById("game-canvas");
 const context = canvas.getContext("2d");
 
+const world = {
+  width: 0,
+  height: 0,
+  scale: 1
+};
+
 const player = {
-  x: canvas.width / 2,
-  y: canvas.height / 2,
-  radius: 16,
+  x: 0,
+  y: 0,
+  radius: 15,
   speed: 220
 };
+
+const waterPlants = [
+  [0.08, 0.37, 0.8], [0.19, 0.54, 0.65], [0.34, 0.28, 0.72],
+  [0.74, 0.32, 0.8], [0.88, 0.58, 0.7], [0.91, 0.23, 0.75],
+  [0.13, 0.88, 0.6], [0.8, 0.82, 0.85], [0.68, 0.16, 0.6]
+];
+
+const trees = [
+  [0.04, 0.2, 0.88], [0.2, 0.08, 0.73], [0.49, 0.08, 0.53],
+  [0.8, 0.08, 0.78], [0.98, 0.29, 0.93], [0.96, 0.8, 0.82],
+  [0.75, 0.96, 0.75], [0.38, 0.95, 0.56], [0.08, 0.86, 0.86]
+];
+
+const grassPatches = [
+  [0.12, 0.3], [0.25, 0.42], [0.36, 0.61], [0.18, 0.67],
+  [0.36, 0.88], [0.67, 0.76], [0.79, 0.64], [0.9, 0.46],
+  [0.64, 0.28], [0.43, 0.28], [0.91, 0.91], [0.05, 0.54]
+];
+
+const stones = [
+  [0.25, 0.72, 0.78], [0.38, 0.68, 0.54], [0.69, 0.45, 0.75],
+  [0.75, 0.42, 0.48], [0.3, 0.84, 0.54], [0.86, 0.38, 0.6]
+];
+
+function resizeCanvas() {
+  const previousWidth = world.width;
+  const previousHeight = world.height;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+  if (!width || !height) return;
+
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+  world.width = width;
+  world.height = height;
+  world.scale = Math.min(width, height) / 540;
+
+  if (previousWidth && previousHeight) {
+    player.x *= width / previousWidth;
+    player.y *= height / previousHeight;
+  } else {
+    player.x = width * 0.3;
+    player.y = height * 0.76;
+  }
+
+  player.radius = 15 * world.scale;
+  player.speed = 220 * world.scale;
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
 
 const pressedKeys = new Set();
 const movementKeys = new Set([
@@ -48,36 +109,300 @@ function update(deltaTime) {
   player.x += (horizontal / length) * player.speed * deltaTime;
   player.y += (vertical / length) * player.speed * deltaTime;
 
-  player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
-  player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+  player.x = Math.max(player.radius, Math.min(world.width - player.radius, player.x));
+  player.y = Math.max(player.radius, Math.min(world.height - player.radius, player.y));
 }
 
-function draw() {
-  context.fillStyle = "#244b3a";
-  context.fillRect(0, 0, canvas.width, canvas.height);
+function point(x, y) {
+  return [x * world.width, y * world.height];
+}
 
-  context.fillStyle = "#315b43";
+function drawWater(time) {
+  const gradient = context.createLinearGradient(0, 0, world.width, world.height);
+  gradient.addColorStop(0, "#36776a");
+  gradient.addColorStop(0.48, "#28675e");
+  gradient.addColorStop(1, "#194b4a");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, world.width, world.height);
+
+  context.lineWidth = 1.5 * world.scale;
+  for (let i = 0; i < 22; i += 1) {
+    const x = ((i * 137 + 40) % 1000) / 1000 * world.width;
+    const y = ((i * 83 + 25) % 1000) / 1000 * world.height;
+    const drift = Math.sin(time / 1600 + i) * 4 * world.scale;
+    context.strokeStyle = i % 2 ? "rgb(149 195 139 / 18%)" : "rgb(11 57 53 / 20%)";
+    context.beginPath();
+    context.ellipse(x + drift, y, (8 + (i % 4) * 3) * world.scale, 2 * world.scale, -0.12, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  for (const [xRatio, yRatio, size] of waterPlants) {
+    const [x, y] = point(xRatio, yRatio);
+    const radius = 13 * world.scale * size;
+    context.fillStyle = "#78a95e";
+    context.beginPath();
+    context.ellipse(x, y, radius, radius * 0.42, -0.25, 0.25, Math.PI * 1.85);
+    context.lineTo(x, y);
+    context.fill();
+    context.strokeStyle = "#c5d985";
+    context.lineWidth = 1.2 * world.scale;
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + radius * 0.78, y - radius * 0.2);
+    context.stroke();
+  }
+}
+
+function drawBanks() {
+  const banks = [
+    [0.04, 0.48, 0.15, 0.12], [0.27, 0.17, 0.14, 0.075],
+    [0.89, 0.17, 0.18, 0.1], [0.94, 0.68, 0.14, 0.12],
+    [0.58, 0.91, 0.2, 0.1], [0.09, 0.96, 0.19, 0.09]
+  ];
+
+  for (const [xRatio, yRatio, widthRatio, heightRatio] of banks) {
+    const [x, y] = point(xRatio, yRatio);
+    context.fillStyle = "#405c3e";
+    context.beginPath();
+    context.ellipse(x, y, world.width * widthRatio, world.height * heightRatio, 0.1, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#607448";
+    context.beginPath();
+    context.ellipse(x, y - 2 * world.scale, world.width * widthRatio * 0.9, world.height * heightRatio * 0.72, 0.1, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function traceTrail() {
   context.beginPath();
-  context.ellipse(175, 150, 125, 62, -0.3, 0, Math.PI * 2);
-  context.ellipse(740, 350, 155, 74, 0.25, 0, Math.PI * 2);
+  context.moveTo(-0.08 * world.width, 0.98 * world.height);
+  context.bezierCurveTo(0.12 * world.width, 0.78 * world.height, 0.27 * world.width, 0.88 * world.height, 0.39 * world.width, 0.73 * world.height);
+  context.bezierCurveTo(0.51 * world.width, 0.59 * world.height, 0.46 * world.width, 0.51 * world.height, 0.61 * world.width, 0.48 * world.height);
+  context.bezierCurveTo(0.79 * world.width, 0.45 * world.height, 0.86 * world.width, 0.34 * world.height, 1.08 * world.width, 0.12 * world.height);
+}
+
+function drawMuddyPath() {
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = 164 * world.scale;
+  context.strokeStyle = "#594532";
+  traceTrail();
+  context.stroke();
+
+  context.lineWidth = 146 * world.scale;
+  context.strokeStyle = "#967047";
+  traceTrail();
+  context.stroke();
+
+  context.lineWidth = 3 * world.scale;
+  context.strokeStyle = "rgb(207 168 106 / 42%)";
+  traceTrail();
+  context.stroke();
+  context.restore();
+
+  for (const [xRatio, yRatio] of [[0.08, 0.87], [0.17, 0.79], [0.3, 0.79], [0.39, 0.71], [0.51, 0.58], [0.65, 0.47], [0.84, 0.37]]) {
+    const [x, y] = point(xRatio, yRatio);
+    context.fillStyle = "rgb(87 63 42 / 45%)";
+    context.beginPath();
+    context.ellipse(x, y, 13 * world.scale, 3.5 * world.scale, -0.4, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function traceStream() {
+  context.beginPath();
+  context.moveTo(-0.08 * world.width, 0.43 * world.height);
+  context.bezierCurveTo(0.18 * world.width, 0.34 * world.height, 0.32 * world.width, 0.51 * world.height, 0.51 * world.width, 0.52 * world.height);
+  context.bezierCurveTo(0.7 * world.width, 0.54 * world.height, 0.8 * world.width, 0.43 * world.height, 1.08 * world.width, 0.5 * world.height);
+}
+
+function drawStream() {
+  context.save();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = 102 * world.scale;
+  context.strokeStyle = "#42543b";
+  traceStream();
+  context.stroke();
+
+  const streamGradient = context.createLinearGradient(0, 0.4 * world.height, 0, 0.64 * world.height);
+  streamGradient.addColorStop(0, "#538c73");
+  streamGradient.addColorStop(0.5, "#4e9a80");
+  streamGradient.addColorStop(1, "#347966");
+  context.lineWidth = 88 * world.scale;
+  context.strokeStyle = streamGradient;
+  traceStream();
+  context.stroke();
+
+  context.lineWidth = 2 * world.scale;
+  context.strokeStyle = "rgb(183 214 151 / 38%)";
+  traceStream();
+  context.stroke();
+  context.restore();
+}
+
+function drawStone(xRatio, yRatio, size) {
+  const [x, y] = point(xRatio, yRatio);
+  const radius = size * world.scale;
+  context.fillStyle = "rgb(31 47 38 / 35%)";
+  context.beginPath();
+  context.ellipse(x + 2 * world.scale, y + 5 * world.scale, radius * 1.1, radius * 0.57, -0.18, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#54865a";
-  for (const [x, y] of [[125, 150], [720, 340], [790, 360]]) {
+  const stoneGradient = context.createLinearGradient(x, y - radius, x, y + radius);
+  stoneGradient.addColorStop(0, "#b2aa87");
+  stoneGradient.addColorStop(1, "#706f5a");
+  context.fillStyle = stoneGradient;
+  context.beginPath();
+  context.ellipse(x, y, radius, radius * 0.58, -0.18, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "rgb(239 226 185 / 50%)";
+  context.beginPath();
+  context.ellipse(x - radius * 0.25, y - radius * 0.16, radius * 0.35, radius * 0.12, -0.2, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawBridge(xRatio, yRatio, size = 1) {
+  const x = world.width * xRatio;
+  const y = world.height * yRatio;
+  const scale = world.scale * size;
+  context.save();
+  context.translate(x, y);
+
+  context.fillStyle = "rgb(25 35 27 / 38%)";
+  context.fillRect(-34 * scale, -78 * scale + 6 * scale, 68 * scale, 156 * scale);
+
+  context.fillStyle = "#573e2a";
+  context.fillRect(-31 * scale, -79 * scale, 62 * scale, 158 * scale);
+  for (let plank = 0; plank < 12; plank += 1) {
+    const plankY = -74 * scale + plank * 12.5 * scale;
+    context.fillStyle = plank % 2 ? "#bd8950" : "#d09b5c";
+    context.fillRect(-25 * scale, plankY, 50 * scale, 10.5 * scale);
+    context.fillStyle = "rgb(94 59 34 / 52%)";
+    context.fillRect(-25 * scale, plankY + 9 * scale, 50 * scale, 1.5 * scale);
+  }
+
+  context.strokeStyle = "#704b30";
+  context.lineWidth = 5 * scale;
+  context.lineCap = "round";
+  for (const side of [-1, 1]) {
+    const railX = side * 29 * scale;
     context.beginPath();
-    context.ellipse(x, y, 25, 11, -0.2, 0, Math.PI * 2);
+    context.moveTo(railX, -78 * scale);
+    context.lineTo(railX, 78 * scale);
+    context.stroke();
+    for (let post = -2; post <= 2; post += 1) {
+      context.fillStyle = "#e0b574";
+      context.fillRect(railX - 3 * scale, post * 30 * scale - 3 * scale, 6 * scale, 7 * scale);
+    }
+  }
+
+  context.restore();
+}
+
+function drawTree(xRatio, yRatio, size) {
+  const [x, y] = point(xRatio, yRatio);
+  const radius = 48 * world.scale * size;
+  context.fillStyle = "rgb(29 44 31 / 30%)";
+  context.beginPath();
+  context.ellipse(x, y + radius * 0.57, radius * 1.06, radius * 0.48, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#765238";
+  context.beginPath();
+  context.moveTo(x - radius * 0.27, y + radius * 0.26);
+  context.lineTo(x - radius * 0.17, y + radius * 0.82);
+  context.lineTo(x + radius * 0.2, y + radius * 0.82);
+  context.lineTo(x + radius * 0.25, y + radius * 0.22);
+  context.closePath();
+  context.fill();
+
+  const leaves = [
+    [-0.38, 0.03, 0.68, "#376b43"],
+    [0.22, -0.08, 0.72, "#4b814a"],
+    [-0.04, -0.38, 0.66, "#5d9450"],
+    [0.43, 0.24, 0.52, "#407443"],
+    [-0.49, 0.28, 0.48, "#54864a"]
+  ];
+
+  for (const [offsetX, offsetY, leafSize, color] of leaves) {
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(x + radius * offsetX, y + radius * offsetY, radius * leafSize, 0, Math.PI * 2);
     context.fill();
   }
 
-  context.fillStyle = "#d7ed9b";
+  context.fillStyle = "rgb(183 207 111 / 58%)";
   context.beginPath();
-  context.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  context.arc(x + radius * 0.12, y - radius * 0.43, radius * 0.18, 0, Math.PI * 2);
+  context.fill();
+}
+
+function drawGrass(xRatio, yRatio, index) {
+  const [x, y] = point(xRatio, yRatio);
+  const size = world.scale * (17 + (index % 3) * 3);
+  const colors = ["#9ab65d", "#769d51", "#c0c76a"];
+
+  for (let blade = 0; blade < 5; blade += 1) {
+    const spread = (blade - 2) * size * 0.23;
+    context.strokeStyle = colors[(blade + index) % colors.length];
+    context.lineWidth = 2 * world.scale;
+    context.beginPath();
+    context.moveTo(x + spread * 0.35, y);
+    context.quadraticCurveTo(x + spread, y - size * 0.55, x + spread * 1.4, y - size * (0.8 + (blade % 2) * 0.18));
+    context.stroke();
+  }
+}
+
+function drawPlayer() {
+  const x = player.x;
+  const y = player.y;
+  const radius = player.radius;
+  context.fillStyle = "rgb(29 40 31 / 35%)";
+  context.beginPath();
+  context.ellipse(x, y + radius * 0.85, radius * 1.18, radius * 0.4, 0, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#102a2a";
+  context.fillStyle = "#c75d3e";
   context.beginPath();
-  context.arc(player.x + 5, player.y - 3, 3, 0, Math.PI * 2);
+  context.ellipse(x, y + radius * 0.35, radius * 0.72, radius * 0.78, 0, 0, Math.PI * 2);
   context.fill();
+  context.fillStyle = "#edc18a";
+  context.beginPath();
+  context.arc(x, y - radius * 0.2, radius * 0.54, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#597e43";
+  context.beginPath();
+  context.ellipse(x, y - radius * 0.53, radius * 0.78, radius * 0.26, -0.08, Math.PI, Math.PI * 2);
+  context.fill();
+  context.fillRect(x - radius * 0.75, y - radius * 0.58, radius * 1.5, radius * 0.16);
+
+  context.fillStyle = "#493c2f";
+  context.beginPath();
+  context.arc(x + radius * 0.18, y - radius * 0.2, radius * 0.07, 0, Math.PI * 2);
+  context.fill();
+}
+
+function draw(time) {
+  if (!world.width || !world.height) return;
+
+  context.clearRect(0, 0, world.width, world.height);
+  drawWater(time);
+  drawBanks();
+  drawMuddyPath();
+  drawStream();
+
+  for (const [x, y, size] of stones) drawStone(x, y, 11 * size);
+  drawBridge(0.52, 0.52);
+  drawBridge(0.82, 0.45, 0.58);
+
+  for (let i = 0; i < grassPatches.length; i += 1) {
+    drawGrass(grassPatches[i][0], grassPatches[i][1], i);
+  }
+  for (const [x, y, size] of trees) drawTree(x, y, size);
+
+  drawPlayer();
 }
 
 let previousTime = 0;
@@ -87,9 +412,9 @@ function gameLoop(time) {
   previousTime = time;
 
   update(deltaTime);
-  draw();
+  draw(time);
   window.requestAnimationFrame(gameLoop);
 }
 
-draw();
+draw(0);
 window.requestAnimationFrame(gameLoop);
