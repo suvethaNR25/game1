@@ -7,6 +7,7 @@ const currentLevelValue = document.getElementById("current-level");
 const scoreValue = document.getElementById("score-value");
 const survivalTimer = document.getElementById("survival-timer");
 const resourceValue = document.getElementById("resource-value");
+const hazardWarning = document.getElementById("hazard-warning");
 const levelOverlay = document.getElementById("level-overlay");
 const levelTitle = document.getElementById("level-title");
 const levelInstructions = document.getElementById("level-instructions");
@@ -32,6 +33,7 @@ let survivalTime = 0;
 let collectedResources = 0;
 let displayedTime = "";
 let collectionEffects = [];
+let displayedHazardWarning = "";
 
 const player = {
   x: 0,
@@ -85,6 +87,14 @@ const resourceColors = {
   water: "#63d7e8",
   energy: "#f4d45d"
 };
+
+const hazards = [
+  { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.14, y: 0.65, radiusX: 34, radiusY: 23, staminaDrain: 22, speedMultiplier: 0.72 },
+  { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.62, y: 0.9, radiusX: 32, radiusY: 22, staminaDrain: 22, speedMultiplier: 0.72 },
+  { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.36, y: 0.76, radiusX: 38, radiusY: 25, staminaDrain: 14, speedMultiplier: 0.55 },
+  { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.65, y: 0.34, radiusX: 34, radiusY: 22, staminaDrain: 14, speedMultiplier: 0.55 },
+  { type: "poison", label: "POISON PLANTS", warning: "Poison plants drain stamina", x: 0.83, y: 0.29, radiusX: 31, radiusY: 27, staminaDrain: 24, speedMultiplier: 1 }
+];
 
 function rebuildStreamSegments() {
   const curves = [[[-0.08, 0.52], [0.25, 0.48], [0.75, 0.56], [1.08, 0.52]]];
@@ -181,9 +191,11 @@ function startLevel() {
   displayedTime = "";
   collectionEffects = [];
   for (const resource of resources) resource.collected = false;
+  displayedHazardWarning = "";
+  hazardWarning.hidden = true;
   pressedKeys.clear();
   levelTitle.textContent = level.title;
-  levelInstructions.textContent = "Move with WASD or arrow keys. Follow the trail over the bridge to EXIT. Collect food, water, and energy supplies for points. Moving drains stamina; rest to recover.";
+  levelInstructions.textContent = "Move with WASD or arrows. Follow the trail over the bridge to EXIT and collect supplies. Blue water, amber mud, and purple poison drain stamina. Water and mud slow you; rest to recover.";
   levelStartButton.textContent = "Start level";
   gameState = "playing";
   levelOverlay.hidden = true;
@@ -198,6 +210,7 @@ function completeLevel() {
   gameState = "complete";
   score += 250;
   pressedKeys.clear();
+  hazardWarning.hidden = true;
   levelTitle.textContent = "Level complete!";
   levelInstructions.textContent = "You found the exit. Great work following the trail and saving your stamina.";
   levelStartButton.textContent = "Play again";
@@ -214,6 +227,9 @@ function update(deltaTime) {
   survivalTime += deltaTime;
   updateCollectionEffects(deltaTime);
   collectResources();
+  const activeHazards = getActiveHazards(player.x, player.y);
+  updateHazardWarning(activeHazards);
+  const hazardDrain = activeHazards.reduce((total, hazard) => total + hazard.staminaDrain, 0);
 
   let horizontal = 0;
   let vertical = 0;
@@ -224,7 +240,10 @@ function update(deltaTime) {
   if (pressedKeys.has("ArrowDown") || pressedKeys.has("s")) vertical += 1;
 
   if (!horizontal && !vertical) {
-    player.stamina = Math.min(player.maxStamina, player.stamina + 12 * deltaTime);
+    player.stamina = Math.max(0, Math.min(
+      player.maxStamina,
+      player.stamina + (12 - hazardDrain) * deltaTime
+    ));
     updateStaminaDisplay();
     updateHUD();
     return;
@@ -234,13 +253,16 @@ function update(deltaTime) {
   const startX = player.x;
   const startY = player.y;
   const exhaustedSpeed = player.stamina === 0 ? 0.35 : 1;
-  const movement = player.speed * exhaustedSpeed * deltaTime;
+  const hazardSpeed = activeHazards.reduce(
+    (multiplier, hazard) => Math.min(multiplier, hazard.speedMultiplier),
+    1
+  );
+  const movement = player.speed * exhaustedSpeed * hazardSpeed * deltaTime;
   moveAxis((horizontal / length) * movement, "x");
   moveAxis((vertical / length) * movement, "y");
 
-  if (player.x !== startX || player.y !== startY) {
-    player.stamina = Math.max(0, player.stamina - 20 * deltaTime);
-  }
+  const movementDrain = player.x !== startX || player.y !== startY ? 20 : 0;
+  player.stamina = Math.max(0, player.stamina - (movementDrain + hazardDrain) * deltaTime);
   collectResources();
   updateStaminaDisplay();
   updateHUD();
@@ -298,6 +320,26 @@ function collectResources() {
       age: 0
     });
   }
+}
+
+function getActiveHazards(x, y) {
+  return hazards.filter((hazard) => {
+    const [hazardX, hazardY] = point(hazard.x, hazard.y);
+    const radiusX = hazard.radiusX * world.scale + player.radius;
+    const radiusY = hazard.radiusY * world.scale + player.radius;
+    return ((x - hazardX) / radiusX) ** 2 + ((y - hazardY) / radiusY) ** 2 <= 1;
+  });
+}
+
+function updateHazardWarning(activeHazards) {
+  const warning = activeHazards.length
+    ? `UNSAFE — ${[...new Set(activeHazards.map((hazard) => hazard.warning))].join(" · ")}`
+    : "";
+  if (warning === displayedHazardWarning) return;
+
+  displayedHazardWarning = warning;
+  hazardWarning.textContent = warning;
+  hazardWarning.hidden = !warning;
 }
 
 function updateCollectionEffects(deltaTime) {
@@ -694,6 +736,107 @@ function drawLevelMarkers(time) {
   context.fillText("EXIT", exitX, exitY - 29 * world.scale);
 }
 
+function drawHazards(time) {
+  for (const hazard of hazards) {
+    const [x, y] = point(hazard.x, hazard.y);
+    const radiusX = hazard.radiusX * world.scale;
+    const radiusY = hazard.radiusY * world.scale;
+
+    context.save();
+    if (hazard.type === "deep-water") {
+      context.fillStyle = "rgb(24 65 79 / 82%)";
+      context.strokeStyle = "#69d8e8";
+      context.lineWidth = 2 * world.scale;
+      context.beginPath();
+      context.ellipse(x, y, radiusX, radiusY, -0.12, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+
+      context.strokeStyle = "rgb(163 237 239 / 72%)";
+      for (let ripple = -1; ripple <= 1; ripple += 1) {
+        context.beginPath();
+        context.ellipse(
+          x + ripple * 7 * world.scale,
+          y + Math.sin(time / 450 + ripple) * 2 * world.scale,
+          7 * world.scale,
+          2 * world.scale,
+          -0.12,
+          0,
+          Math.PI * 2
+        );
+        context.stroke();
+      }
+    } else if (hazard.type === "mud") {
+      context.fillStyle = "rgb(67 43 34 / 86%)";
+      context.strokeStyle = "#f0b65f";
+      context.lineWidth = 2 * world.scale;
+      context.setLineDash([5 * world.scale, 3 * world.scale]);
+      context.beginPath();
+      context.ellipse(x, y, radiusX, radiusY, 0.12, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.setLineDash([]);
+
+      context.strokeStyle = "rgb(232 181 98 / 72%)";
+      for (let streak = -1; streak <= 1; streak += 1) {
+        context.beginPath();
+        context.ellipse(
+          x + streak * 8 * world.scale,
+          y,
+          5 * world.scale,
+          2 * world.scale,
+          -0.25,
+          0,
+          Math.PI * 2
+        );
+        context.stroke();
+      }
+    } else {
+      const glow = context.createRadialGradient(x, y, 1, x, y, radiusX * 1.5);
+      glow.addColorStop(0, "rgb(150 70 172 / 38%)");
+      glow.addColorStop(1, "rgb(150 70 172 / 0%)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(x, y, radiusX * 1.5, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "rgb(66 39 76 / 88%)";
+      context.strokeStyle = "#d27ce4";
+      context.lineWidth = 2 * world.scale;
+      context.beginPath();
+      context.ellipse(x, y + 3 * world.scale, radiusX, radiusY * 0.72, 0, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+
+      context.strokeStyle = "#d27ce4";
+      context.lineWidth = 2 * world.scale;
+      for (let plant = -1; plant <= 1; plant += 1) {
+        const plantX = x + plant * 10 * world.scale;
+        context.beginPath();
+        context.moveTo(plantX, y + 7 * world.scale);
+        context.lineTo(plantX + plant * 2 * world.scale, y - (9 + Math.abs(plant) * 2) * world.scale);
+        context.stroke();
+        context.fillStyle = plant % 2 ? "#b866d3" : "#df91ed";
+        context.beginPath();
+        context.ellipse(plantX - 3 * world.scale, y - 3 * world.scale, 4 * world.scale, 2 * world.scale, -0.5, 0, Math.PI * 2);
+        context.ellipse(plantX + 3 * world.scale, y - 7 * world.scale, 4 * world.scale, 2 * world.scale, 0.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    context.font = `700 ${Math.max(9, 11 * world.scale)}px system-ui, sans-serif`;
+    context.textAlign = "center";
+    context.lineWidth = 3;
+    context.strokeStyle = "rgb(16 35 31 / 90%)";
+    context.strokeText(hazard.label, x, y - radiusY - 5 * world.scale);
+    context.fillStyle = hazard.type === "deep-water"
+      ? "#a5f0f3"
+      : hazard.type === "mud" ? "#ffe0a0" : "#f2c4fa";
+    context.fillText(hazard.label, x, y - radiusY - 5 * world.scale);
+    context.restore();
+  }
+}
+
 function drawResources(time) {
   for (const resource of resources) {
     if (resource.collected) continue;
@@ -794,6 +937,7 @@ function draw(time) {
   }
   for (const [x, y, size] of trees) drawTree(x, y, size);
 
+  drawHazards(time);
   drawLevelMarkers(time);
   drawResources(time);
   drawPlayer();

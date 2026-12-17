@@ -141,6 +141,29 @@ body {
   transition: width 100ms linear, background-color 200ms ease;
 }
 
+.game__hazard-warning {
+  position: absolute;
+  z-index: 1;
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  left: max(22px, env(safe-area-inset-left));
+  max-width: min(390px, calc(100% - 44px));
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgb(240 182 95 / 65%);
+  border-left: 4px solid #f0b65f;
+  border-radius: 9px;
+  background: rgb(37 34 27 / 94%);
+  color: #ffe2aa;
+  font-size: clamp(0.72rem, 1.5vw, 0.88rem);
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 5px 18px rgb(10 20 17 / 35%);
+}
+
+.game__hazard-warning[hidden] {
+  display: none;
+}
+
 .game__stamina-bar--low .game__stamina-fill {
   background: #d98652;
 }
@@ -263,11 +286,19 @@ body {
     padding: 10px 12px;
   }
 
+  .game__hazard-warning {
+    bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px));
+    left: 12px;
+    max-width: calc(100% - 24px);
+  }
+
   .game__level-overlay {
     padding: 12px;
   }
 
   .game__level-card {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     padding: 18px;
   }
 
@@ -276,13 +307,13 @@ body {
   }
 
   .game__level-card h2 {
-    font-size: clamp(1.45rem, 6vw, 1.8rem);
+    font-size: clamp(1.35rem, 6vw, 1.7rem);
   }
 
   .game__level-card p:not(.game__level-number) {
-    margin: 10px 0 16px;
-    font-size: 0.88rem;
-    line-height: 1.4;
+    margin: 8px 0 12px;
+    font-size: 0.82rem;
+    line-height: 1.35;
   }
 
   .game__level-start {
