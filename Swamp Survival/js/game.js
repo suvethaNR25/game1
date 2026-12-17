@@ -7,6 +7,8 @@ const world = {
   scale: 1
 };
 
+let streamSegments = [];
+
 const player = {
   x: 0,
   y: 0,
@@ -37,6 +39,44 @@ const stones = [
   [0.75, 0.42, 0.48], [0.3, 0.84, 0.54], [0.86, 0.38, 0.6]
 ];
 
+const banks = [
+  [0.04, 0.48, 0.15, 0.12], [0.27, 0.17, 0.14, 0.075],
+  [0.89, 0.17, 0.18, 0.1], [0.94, 0.68, 0.14, 0.12],
+  [0.58, 0.91, 0.2, 0.1], [0.09, 0.96, 0.19, 0.09]
+];
+
+const bridges = [
+  [0.52, 0.52, 1],
+  [0.82, 0.45, 0.58]
+];
+
+function rebuildStreamSegments() {
+  const curves = [
+    [[-0.08, 0.43], [0.18, 0.34], [0.32, 0.51], [0.51, 0.52]],
+    [[0.51, 0.52], [0.7, 0.54], [0.8, 0.43], [1.08, 0.5]]
+  ];
+  streamSegments = [];
+
+  for (const curve of curves) {
+    let previous = point(curve[0][0], curve[0][1]);
+    for (let step = 1; step <= 24; step += 1) {
+      const t = step / 24;
+      const inverse = 1 - t;
+      const x = inverse ** 3 * curve[0][0]
+        + 3 * inverse ** 2 * t * curve[1][0]
+        + 3 * inverse * t ** 2 * curve[2][0]
+        + t ** 3 * curve[3][0];
+      const y = inverse ** 3 * curve[0][1]
+        + 3 * inverse ** 2 * t * curve[1][1]
+        + 3 * inverse * t ** 2 * curve[2][1]
+        + t ** 3 * curve[3][1];
+      const next = point(x, y);
+      streamSegments.push([previous[0], previous[1], next[0], next[1]]);
+      previous = next;
+    }
+  }
+}
+
 function resizeCanvas() {
   const previousWidth = world.width;
   const previousHeight = world.height;
@@ -64,6 +104,7 @@ function resizeCanvas() {
 
   player.radius = 20 * world.scale;
   player.speed = 220 * world.scale;
+  rebuildStreamSegments();
 }
 
 window.addEventListener("resize", resizeCanvas);
@@ -106,11 +147,98 @@ function update(deltaTime) {
   if (pressedKeys.has("ArrowDown") || pressedKeys.has("s")) vertical += 1;
 
   const length = Math.hypot(horizontal, vertical) || 1;
-  player.x += (horizontal / length) * player.speed * deltaTime;
-  player.y += (vertical / length) * player.speed * deltaTime;
+  moveAxis((horizontal / length) * player.speed * deltaTime, "x");
+  moveAxis((vertical / length) * player.speed * deltaTime, "y");
+}
 
-  player.x = Math.max(player.radius, Math.min(world.width - player.radius, player.x));
-  player.y = Math.max(player.radius, Math.min(world.height - player.radius, player.y));
+function isInsideBridge(x, y) {
+  return bridges.some(([xRatio, yRatio, size]) => (
+    Math.abs(x - xRatio * world.width) <= 25 * world.scale * size
+    && Math.abs(y - yRatio * world.height) <= 78 * world.scale * size
+  ));
+}
+
+function distanceToSegmentSquared(x, y, segment) {
+  const [startX, startY, endX, endY] = segment;
+  const deltaX = endX - startX;
+  const deltaY = endY - startY;
+  const lengthSquared = deltaX * deltaX + deltaY * deltaY;
+  const projection = lengthSquared
+    ? Math.max(0, Math.min(1, ((x - startX) * deltaX + (y - startY) * deltaY) / lengthSquared))
+    : 0;
+  const offsetX = x - (startX + projection * deltaX);
+  const offsetY = y - (startY + projection * deltaY);
+  return offsetX * offsetX + offsetY * offsetY;
+}
+
+function isBlocked(x, y) {
+  if (
+    x < player.radius
+    || x > world.width - player.radius
+    || y < player.radius
+    || y > world.height - player.radius
+  ) {
+    return true;
+  }
+
+  for (const [xRatio, yRatio, size] of trees) {
+    const [treeX, treeY] = point(xRatio, yRatio);
+    const collisionRadius = player.radius + 35 * world.scale * size;
+    if ((x - treeX) ** 2 + (y - treeY) ** 2 < collisionRadius ** 2) return true;
+  }
+
+  for (const [xRatio, yRatio, size] of stones) {
+    const [stoneX, stoneY] = point(xRatio, yRatio);
+    const collisionRadius = player.radius + 11 * world.scale * size;
+    if ((x - stoneX) ** 2 + (y - stoneY) ** 2 < collisionRadius ** 2) return true;
+  }
+
+  for (const [xRatio, yRatio, widthRatio, heightRatio] of banks) {
+    const bankX = xRatio * world.width;
+    const bankY = yRatio * world.height;
+    const radiusX = widthRatio * world.width + player.radius;
+    const radiusY = heightRatio * world.height + player.radius;
+    if (((x - bankX) / radiusX) ** 2 + ((y - bankY) / radiusY) ** 2 < 1) return true;
+  }
+
+  if (!isInsideBridge(x, y)) {
+    const streamRadius = 44 * world.scale + player.radius;
+    const streamRadiusSquared = streamRadius * streamRadius;
+    for (const segment of streamSegments) {
+      if (distanceToSegmentSquared(x, y, segment) < streamRadiusSquared) return true;
+    }
+  }
+
+  return false;
+}
+
+function moveAxis(distance, axis) {
+  if (!distance) return;
+
+  const start = player[axis];
+  const target = start + distance;
+  const candidateX = axis === "x" ? target : player.x;
+  const candidateY = axis === "y" ? target : player.y;
+
+  if (!isBlocked(candidateX, candidateY)) {
+    player[axis] = target;
+    return;
+  }
+
+  let allowed = 0;
+  let blocked = 1;
+  for (let iteration = 0; iteration < 8; iteration += 1) {
+    const fraction = (allowed + blocked) / 2;
+    const candidate = start + distance * fraction;
+    const testX = axis === "x" ? candidate : player.x;
+    const testY = axis === "y" ? candidate : player.y;
+    if (isBlocked(testX, testY)) {
+      blocked = fraction;
+    } else {
+      allowed = fraction;
+    }
+  }
+  player[axis] = start + distance * allowed;
 }
 
 function point(x, y) {
@@ -154,12 +282,6 @@ function drawWater(time) {
 }
 
 function drawBanks() {
-  const banks = [
-    [0.04, 0.48, 0.15, 0.12], [0.27, 0.17, 0.14, 0.075],
-    [0.89, 0.17, 0.18, 0.1], [0.94, 0.68, 0.14, 0.12],
-    [0.58, 0.91, 0.2, 0.1], [0.09, 0.96, 0.19, 0.09]
-  ];
-
   for (const [xRatio, yRatio, widthRatio, heightRatio] of banks) {
     const [x, y] = point(xRatio, yRatio);
     context.fillStyle = "#405c3e";
@@ -405,8 +527,7 @@ function draw(time) {
   drawStream();
 
   for (const [x, y, size] of stones) drawStone(x, y, 11 * size);
-  drawBridge(0.52, 0.52);
-  drawBridge(0.82, 0.45, 0.58);
+  for (const [x, y, size] of bridges) drawBridge(x, y, size);
 
   for (let i = 0; i < grassPatches.length; i += 1) {
     drawGrass(grassPatches[i][0], grassPatches[i][1], i);
