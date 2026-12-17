@@ -10,7 +10,7 @@ const world = {
 const player = {
   x: 0,
   y: 0,
-  radius: 15,
+  radius: 20,
   speed: 220
 };
 
@@ -62,7 +62,7 @@ function resizeCanvas() {
     player.y = height * 0.76;
   }
 
-  player.radius = 15 * world.scale;
+  player.radius = 20 * world.scale;
   player.speed = 220 * world.scale;
 }
 
@@ -359,6 +359,17 @@ function drawPlayer() {
   const x = player.x;
   const y = player.y;
   const radius = player.radius;
+  context.beginPath();
+  context.arc(x, y, radius * 1.32, 0, Math.PI * 2);
+  context.fillStyle = "rgb(242 216 108 / 14%)";
+  context.fill();
+  context.lineWidth = 3.5 * world.scale;
+  context.strokeStyle = "#172f27";
+  context.stroke();
+  context.lineWidth = 2 * world.scale;
+  context.strokeStyle = "#f2d86c";
+  context.stroke();
+
   context.fillStyle = "rgb(29 40 31 / 35%)";
   context.beginPath();
   context.ellipse(x, y + radius * 0.85, radius * 1.18, radius * 0.4, 0, 0, Math.PI * 2);
