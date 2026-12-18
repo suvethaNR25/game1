@@ -982,8 +982,13 @@ function drawHazards(time) {
       Math.min(world.width - labelWidth / 2 - 4, x)
     );
     const preferredLabelY = y - radiusY - 5 * world.scale;
+    const headerClearance = world.width <= 520 ? 78 : 98;
+    const minimumLabelY = Math.min(
+      world.height - 4,
+      Math.max(labelFontSize + 4, headerClearance)
+    );
     const labelY = Math.max(
-      labelFontSize + 4,
+      minimumLabelY,
       Math.min(
         world.height - 4,
         preferredLabelY < labelFontSize + 4
