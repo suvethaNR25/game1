@@ -12,13 +12,17 @@
     <main class="game">
       <header class="game__header">
         <h1>Swamp Survival</h1>
-        <p>Level 1 · Swamp Beginning</p>
+        <p id="level-subtitle">Level 1 · Swamp Beginning</p>
       </header>
 
       <section class="game__hud" aria-label="Game status">
         <div class="game__hud-level">
           <span>Current level</span>
           <strong id="current-level">1 · Swamp Beginning</strong>
+          <div class="game__hud-goal">
+            <span>Objective</span>
+            <strong id="level-goal">Reach the exit</strong>
+          </div>
         </div>
         <div class="game__hud-stats">
           <div class="game__hud-stat">
@@ -64,7 +68,7 @@
         aria-describedby="level-instructions"
       >
         <div class="game__level-card">
-          <p class="game__level-number">Level 1</p>
+          <p class="game__level-number" id="level-number">Level 1</p>
           <h2 id="level-title">Swamp Beginning</h2>
           <p id="level-instructions">
             Move with WASD or arrows. Follow the trail over the bridge to EXIT and collect supplies.

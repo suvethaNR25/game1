@@ -4,12 +4,15 @@ const staminaBar = document.getElementById("stamina-bar");
 const staminaFill = document.getElementById("stamina-fill");
 const staminaValue = document.getElementById("stamina-value");
 const currentLevelValue = document.getElementById("current-level");
+const levelGoalValue = document.getElementById("level-goal");
 const scoreValue = document.getElementById("score-value");
 const survivalTimer = document.getElementById("survival-timer");
 const resourceValue = document.getElementById("resource-value");
 const hazardWarning = document.getElementById("hazard-warning");
 const levelOverlay = document.getElementById("level-overlay");
 const levelTitle = document.getElementById("level-title");
+const levelNumberLabel = document.getElementById("level-number");
+const levelSubtitle = document.getElementById("level-subtitle");
 const levelInstructions = document.getElementById("level-instructions");
 const levelStartButton = document.getElementById("level-start");
 
@@ -19,13 +22,7 @@ const world = {
   scale: 1
 };
 
-const level = {
-  number: 1,
-  title: "Swamp Beginning",
-  start: [0.08, 0.9],
-  exit: [0.93, 0.15]
-};
-
+let levelIndex = 0;
 let gameState = "intro";
 let streamSegments = [];
 let score = 0;
@@ -50,36 +47,10 @@ const waterPlants = [
   [0.13, 0.88, 0.6], [0.8, 0.82, 0.85], [0.68, 0.16, 0.6]
 ];
 
-const trees = [
-  [0.08, 0.2, 0.75], [0.28, 0.57, 0.65],
-  [0.72, 0.8, 0.68], [0.96, 0.4, 0.72]
-];
-
 const grassPatches = [
   [0.12, 0.3], [0.25, 0.42], [0.36, 0.61], [0.18, 0.67],
   [0.36, 0.88], [0.67, 0.76], [0.79, 0.64], [0.9, 0.46],
   [0.64, 0.28], [0.43, 0.28], [0.91, 0.91], [0.05, 0.54]
-];
-
-const stones = [
-  [0.23, 0.67, 0.8], [0.36, 0.36, 0.8], [0.76, 0.57, 0.8]
-];
-
-const banks = [
-  [0.12, 0.4, 0.07, 0.07], [0.85, 0.85, 0.07, 0.07]
-];
-
-const bridges = [
-  [0.52, 0.52, 1]
-];
-
-const resources = [
-  { type: "food", label: "Food", x: 0.22, y: 0.82, points: 100, collected: false },
-  { type: "water", label: "Water", x: 0.4, y: 0.68, points: 100, collected: false },
-  { type: "energy", label: "Energy", x: 0.73, y: 0.2, points: 150, collected: false },
-  { type: "food", label: "Food", x: 0.58, y: 0.78, points: 100, collected: false },
-  { type: "water", label: "Water", x: 0.88, y: 0.7, points: 100, collected: false },
-  { type: "energy", label: "Energy", x: 0.55, y: 0.34, points: 150, collected: false }
 ];
 
 const resourceColors = {
@@ -88,19 +59,133 @@ const resourceColors = {
   energy: "#f4d45d"
 };
 
-const hazards = [
-  { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.14, y: 0.65, radiusX: 34, radiusY: 23, staminaDrain: 22, speedMultiplier: 0.72 },
-  { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.62, y: 0.9, radiusX: 32, radiusY: 22, staminaDrain: 22, speedMultiplier: 0.72 },
-  { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.36, y: 0.76, radiusX: 38, radiusY: 25, staminaDrain: 14, speedMultiplier: 0.55 },
-  { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.65, y: 0.34, radiusX: 34, radiusY: 22, staminaDrain: 14, speedMultiplier: 0.55 },
-  { type: "poison", label: "POISON PLANTS", warning: "Poison plants drain stamina", x: 0.83, y: 0.29, radiusX: 31, radiusY: 27, staminaDrain: 24, speedMultiplier: 1 }
-];
+const levelOne = {
+  number: 1,
+  title: "Swamp Beginning",
+  start: [0.08, 0.9],
+  exit: [0.93, 0.15],
+  requiredResources: 0,
+  trails: [
+    {
+      start: [-0.04, 1.02],
+      width: 146,
+      curves: [
+        [0.23, 0.8, 0.39, 0.73, 0.52, 0.67],
+        [0.52, 0.57, 0.52, 0.47, 0.52, 0.37],
+        [0.68, 0.27, 0.84, 0.17, 1.02, 0.08]
+      ]
+    }
+  ],
+  streams: [
+    { curve: [[-0.08, 0.52], [0.25, 0.48], [0.75, 0.56], [1.08, 0.52]], width: 1 }
+  ],
+  trees: [
+    [0.08, 0.2, 0.75], [0.28, 0.57, 0.65],
+    [0.72, 0.8, 0.68], [0.96, 0.4, 0.72]
+  ],
+  stones: [
+    [0.23, 0.67, 0.8], [0.36, 0.36, 0.8], [0.76, 0.57, 0.8]
+  ],
+  banks: [
+    [0.12, 0.4, 0.07, 0.07], [0.85, 0.85, 0.07, 0.07]
+  ],
+  bridges: [[0.52, 0.52, 1]],
+  resources: [
+    { type: "food", label: "Food", x: 0.22, y: 0.82, points: 100, collected: false },
+    { type: "water", label: "Water", x: 0.4, y: 0.68, points: 100, collected: false },
+    { type: "energy", label: "Energy", x: 0.73, y: 0.2, points: 150, collected: false },
+    { type: "food", label: "Food", x: 0.58, y: 0.78, points: 100, collected: false },
+    { type: "water", label: "Water", x: 0.88, y: 0.7, points: 100, collected: false },
+    { type: "energy", label: "Energy", x: 0.55, y: 0.34, points: 150, collected: false }
+  ],
+  hazards: [
+    { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.14, y: 0.65, radiusX: 34, radiusY: 23, staminaDrain: 22, speedMultiplier: 0.72 },
+    { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.62, y: 0.9, radiusX: 32, radiusY: 22, staminaDrain: 22, speedMultiplier: 0.72 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.36, y: 0.76, radiusX: 38, radiusY: 25, staminaDrain: 14, speedMultiplier: 0.55 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.65, y: 0.34, radiusX: 34, radiusY: 22, staminaDrain: 14, speedMultiplier: 0.55 },
+    { type: "poison", label: "POISON PLANTS", warning: "Poison plants drain stamina", x: 0.83, y: 0.29, radiusX: 31, radiusY: 27, staminaDrain: 24, speedMultiplier: 1 }
+  ]
+};
+
+const levelTwo = {
+  number: 2,
+  title: "Muddy Challenge",
+  start: [0.08, 0.9],
+  exit: [0.93, 0.12],
+  requiredResources: 3,
+  trails: [
+    {
+      start: [-0.04, 1.02],
+      width: 124,
+      curves: [
+        [0.23, 0.8, 0.39, 0.73, 0.52, 0.67],
+        [0.52, 0.55, 0.52, 0.45, 0.52, 0.4],
+        [0.61, 0.4, 0.69, 0.42, 0.78, 0.42],
+        [0.78, 0.32, 0.78, 0.18, 0.78, 0.1],
+        [0.84, 0.08, 0.93, 0.1, 1.02, 0.08]
+      ]
+    },
+    {
+      start: [0.1, 0.89],
+      width: 104,
+      curves: [
+        [0.18, 0.82, 0.3, 0.84, 0.4, 0.86],
+        [0.47, 0.85, 0.49, 0.78, 0.52, 0.73]
+      ]
+    },
+    {
+      start: [0.55, 0.42],
+      width: 98,
+      curves: [
+        [0.61, 0.42, 0.67, 0.43, 0.73, 0.42],
+        [0.75, 0.4, 0.77, 0.37, 0.78, 0.32]
+      ]
+    }
+  ],
+  streams: [
+    { curve: [[-0.08, 0.6], [0.25, 0.56], [0.75, 0.64], [1.08, 0.6]], width: 1 },
+    { curve: [[-0.08, 0.2], [0.25, 0.16], [0.75, 0.24], [1.08, 0.2]], width: 0.86 }
+  ],
+  trees: [
+    [0.08, 0.2, 0.75], [0.28, 0.57, 0.65], [0.72, 0.8, 0.68], [0.96, 0.4, 0.72],
+    [0.22, 0.34, 0.72], [0.64, 0.63, 0.72], [0.92, 0.82, 0.78]
+  ],
+  stones: [
+    [0.23, 0.67, 0.8], [0.36, 0.36, 0.8], [0.76, 0.57, 0.8],
+    [0.38, 0.88, 0.85], [0.9, 0.48, 0.9], [0.34, 0.14, 0.8]
+  ],
+  banks: [
+    [0.12, 0.4, 0.07, 0.07], [0.85, 0.85, 0.07, 0.07],
+    [0.3, 0.16, 0.07, 0.055], [0.93, 0.91, 0.06, 0.05]
+  ],
+  bridges: [[0.52, 0.6, 1], [0.78, 0.2, 0.9]],
+  resources: [
+    { type: "food", label: "Food", x: 0.2, y: 0.82, points: 100, collected: false },
+    { type: "water", label: "Water", x: 0.44, y: 0.67, points: 100, collected: false },
+    { type: "energy", label: "Energy", x: 0.82, y: 0.15, points: 150, collected: false },
+    { type: "water", label: "Water", x: 0.9, y: 0.72, points: 100, collected: false }
+  ],
+  hazards: [
+    { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.14, y: 0.65, radiusX: 34, radiusY: 23, staminaDrain: 22, speedMultiplier: 0.72 },
+    { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.62, y: 0.9, radiusX: 32, radiusY: 22, staminaDrain: 22, speedMultiplier: 0.72 },
+    { type: "deep-water", label: "DEEP WATER", warning: "Deep water drains stamina and slows you", x: 0.9, y: 0.67, radiusX: 31, radiusY: 23, staminaDrain: 22, speedMultiplier: 0.72 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.36, y: 0.76, radiusX: 42, radiusY: 29, staminaDrain: 16, speedMultiplier: 0.52 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.5, y: 0.69, radiusX: 35, radiusY: 23, staminaDrain: 16, speedMultiplier: 0.52 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.65, y: 0.39, radiusX: 38, radiusY: 26, staminaDrain: 16, speedMultiplier: 0.52 },
+    { type: "mud", label: "SLIPPERY MUD", warning: "Slippery mud drains stamina and slows you", x: 0.88, y: 0.08, radiusX: 31, radiusY: 21, staminaDrain: 16, speedMultiplier: 0.52 },
+    { type: "poison", label: "POISON PLANTS", warning: "Poison plants drain stamina", x: 0.58, y: 0.09, radiusX: 31, radiusY: 27, staminaDrain: 24, speedMultiplier: 1 },
+    { type: "poison", label: "POISON PLANTS", warning: "Poison plants drain stamina", x: 0.3, y: 0.07, radiusX: 27, radiusY: 24, staminaDrain: 24, speedMultiplier: 1 }
+  ]
+};
+
+const levels = [levelOne, levelTwo];
+let level = levels[levelIndex];
 
 function rebuildStreamSegments() {
-  const curves = [[[-0.08, 0.52], [0.25, 0.48], [0.75, 0.56], [1.08, 0.52]]];
   streamSegments = [];
 
-  for (const curve of curves) {
+  for (const stream of level.streams) {
+    const curve = stream.curve;
     let previous = point(curve[0][0], curve[0][1]);
     for (let step = 1; step <= 24; step += 1) {
       const t = step / 24;
@@ -182,6 +267,9 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => pressedKeys.clear());
 
 function startLevel() {
+  if (gameState === "complete" && levelIndex < levels.length - 1) levelIndex += 1;
+  level = levels[levelIndex];
+  rebuildStreamSegments();
   player.x = level.start[0] * world.width;
   player.y = level.start[1] * world.height;
   player.stamina = player.maxStamina;
@@ -190,12 +278,17 @@ function startLevel() {
   collectedResources = 0;
   displayedTime = "";
   collectionEffects = [];
-  for (const resource of resources) resource.collected = false;
+  for (const resource of level.resources) resource.collected = false;
   displayedHazardWarning = "";
   hazardWarning.hidden = true;
   pressedKeys.clear();
+  levelNumberLabel.textContent = `Level ${level.number}`;
+  levelSubtitle.textContent = `Level ${level.number} · ${level.title}`;
   levelTitle.textContent = level.title;
-  levelInstructions.textContent = "Move with WASD or arrows. Follow the trail over the bridge to EXIT and collect supplies. Blue water, amber mud, and purple poison drain stamina. Water and mud slow you; rest to recover.";
+  const supplyGoal = level.requiredResources
+    ? `Collect ${level.requiredResources} of ${level.resources.length} supplies to unlock the exit.`
+    : "Collect supplies and reach the exit.";
+  levelInstructions.textContent = `Move with WASD or arrows. Follow the trail over the bridge to EXIT. ${supplyGoal} Avoid blue water, amber mud, and purple poison; they drain stamina. Water and mud slow you, so rest to recover.`;
   levelStartButton.textContent = "Start level";
   gameState = "playing";
   levelOverlay.hidden = true;
@@ -211,9 +304,15 @@ function completeLevel() {
   score += 250;
   pressedKeys.clear();
   hazardWarning.hidden = true;
-  levelTitle.textContent = "Level complete!";
-  levelInstructions.textContent = "You found the exit. Great work following the trail and saving your stamina.";
-  levelStartButton.textContent = "Play again";
+  levelTitle.textContent = `Level ${level.number} complete!`;
+  if (levelIndex < levels.length - 1) {
+    const nextLevel = levels[levelIndex + 1];
+    levelInstructions.textContent = `You found the exit. Next up: Level ${nextLevel.number}, ${nextLevel.title}.`;
+    levelStartButton.textContent = "Next level";
+  } else {
+    levelInstructions.textContent = "You reached the exit and survived the swamp. Well done!";
+    levelStartButton.textContent = "Play again";
+  }
   levelOverlay.hidden = false;
   updateHUD();
   levelStartButton.focus();
@@ -228,7 +327,10 @@ function update(deltaTime) {
   updateCollectionEffects(deltaTime);
   collectResources();
   const activeHazards = getActiveHazards(player.x, player.y);
-  updateHazardWarning(activeHazards);
+  const [exitX, exitY] = point(level.exit[0], level.exit[1]);
+  const exitDistance = Math.hypot(player.x - exitX, player.y - exitY);
+  const nearLockedExit = !isExitUnlocked() && exitDistance <= player.radius + 22 * world.scale;
+  updateHazardWarning(activeHazards, nearLockedExit);
   const hazardDrain = activeHazards.reduce((total, hazard) => total + hazard.staminaDrain, 0);
 
   let horizontal = 0;
@@ -246,6 +348,7 @@ function update(deltaTime) {
     ));
     updateStaminaDisplay();
     updateHUD();
+    checkExit();
     return;
   }
 
@@ -267,10 +370,7 @@ function update(deltaTime) {
   updateStaminaDisplay();
   updateHUD();
 
-  const [exitX, exitY] = point(level.exit[0], level.exit[1]);
-  if (Math.hypot(player.x - exitX, player.y - exitY) <= player.radius + 22 * world.scale) {
-    completeLevel();
-  }
+  checkExit();
 }
 
 function updateStaminaDisplay() {
@@ -284,8 +384,15 @@ function updateStaminaDisplay() {
 function updateHUD() {
   const levelLabel = `${level.number} · ${level.title}`;
   const scoreLabel = String(score);
-  const resourceLabel = `${collectedResources} / ${resources.length}`;
+  const resourceLabel = `${collectedResources} / ${level.resources.length}`;
+  const suppliesNeeded = level.requiredResources - collectedResources;
+  const goalLabel = !level.requiredResources
+    ? "Reach the exit"
+    : suppliesNeeded > 0
+      ? `Collect ${suppliesNeeded} more to unlock exit`
+      : "Exit unlocked · reach it";
   if (currentLevelValue.textContent !== levelLabel) currentLevelValue.textContent = levelLabel;
+  if (levelGoalValue.textContent !== goalLabel) levelGoalValue.textContent = goalLabel;
   if (scoreValue.textContent !== scoreLabel) scoreValue.textContent = scoreLabel;
   if (resourceValue.textContent !== resourceLabel) resourceValue.textContent = resourceLabel;
 
@@ -300,7 +407,7 @@ function updateHUD() {
 }
 
 function collectResources() {
-  for (const resource of resources) {
+  for (const resource of level.resources) {
     if (resource.collected) continue;
 
     const [resourceX, resourceY] = point(resource.x, resource.y);
@@ -323,7 +430,7 @@ function collectResources() {
 }
 
 function getActiveHazards(x, y) {
-  return hazards.filter((hazard) => {
+  return level.hazards.filter((hazard) => {
     const [hazardX, hazardY] = point(hazard.x, hazard.y);
     const radiusX = hazard.radiusX * world.scale + player.radius;
     const radiusY = hazard.radiusY * world.scale + player.radius;
@@ -331,9 +438,11 @@ function getActiveHazards(x, y) {
   });
 }
 
-function updateHazardWarning(activeHazards) {
-  const warning = activeHazards.length
-    ? `UNSAFE — ${[...new Set(activeHazards.map((hazard) => hazard.warning))].join(" · ")}`
+function updateHazardWarning(activeHazards, nearLockedExit = false) {
+  const messages = [...new Set(activeHazards.map((hazard) => hazard.warning))];
+  if (nearLockedExit) messages.push(`Collect ${level.requiredResources - collectedResources} more supplies to unlock exit`);
+  const warning = messages.length
+    ? `${activeHazards.length ? "UNSAFE" : "EXIT LOCKED"} — ${messages.join(" · ")}`
     : "";
   if (warning === displayedHazardWarning) return;
 
@@ -342,13 +451,28 @@ function updateHazardWarning(activeHazards) {
   hazardWarning.hidden = !warning;
 }
 
+function isExitUnlocked() {
+  return collectedResources >= level.requiredResources;
+}
+
+function checkExit() {
+  const [exitX, exitY] = point(level.exit[0], level.exit[1]);
+  if (Math.hypot(player.x - exitX, player.y - exitY) > player.radius + 22 * world.scale) return;
+
+  if (isExitUnlocked()) {
+    completeLevel();
+  } else {
+    updateHazardWarning(getActiveHazards(player.x, player.y), true);
+  }
+}
+
 function updateCollectionEffects(deltaTime) {
   for (const effect of collectionEffects) effect.age += deltaTime;
   collectionEffects = collectionEffects.filter((effect) => effect.age < 0.8);
 }
 
 function isInsideBridge(x, y) {
-  return bridges.some(([xRatio, yRatio, size]) => (
+  return level.bridges.some(([xRatio, yRatio, size]) => (
     Math.abs(x - xRatio * world.width) <= 25 * world.scale * size
     && Math.abs(y - yRatio * world.height) <= 78 * world.scale * size
   ));
@@ -377,19 +501,19 @@ function isBlocked(x, y) {
     return true;
   }
 
-  for (const [xRatio, yRatio, size] of trees) {
+  for (const [xRatio, yRatio, size] of level.trees) {
     const [treeX, treeY] = point(xRatio, yRatio);
     const collisionRadius = player.radius + 35 * world.scale * size;
     if ((x - treeX) ** 2 + (y - treeY) ** 2 < collisionRadius ** 2) return true;
   }
 
-  for (const [xRatio, yRatio, size] of stones) {
+  for (const [xRatio, yRatio, size] of level.stones) {
     const [stoneX, stoneY] = point(xRatio, yRatio);
     const collisionRadius = player.radius + 11 * world.scale * size;
     if ((x - stoneX) ** 2 + (y - stoneY) ** 2 < collisionRadius ** 2) return true;
   }
 
-  for (const [xRatio, yRatio, widthRatio, heightRatio] of banks) {
+  for (const [xRatio, yRatio, widthRatio, heightRatio] of level.banks) {
     const bankX = xRatio * world.width;
     const bankY = yRatio * world.height;
     const radiusX = widthRatio * world.width + player.radius;
@@ -478,7 +602,7 @@ function drawWater(time) {
 }
 
 function drawBanks() {
-  for (const [xRatio, yRatio, widthRatio, heightRatio] of banks) {
+  for (const [xRatio, yRatio, widthRatio, heightRatio] of level.banks) {
     const [x, y] = point(xRatio, yRatio);
     context.fillStyle = "#405c3e";
     context.beginPath();
@@ -491,64 +615,82 @@ function drawBanks() {
   }
 }
 
-function traceTrail() {
+function traceTrail(trail) {
   context.beginPath();
-  context.moveTo(-0.04 * world.width, 1.02 * world.height);
-  context.bezierCurveTo(0.23 * world.width, 0.8 * world.height, 0.39 * world.width, 0.73 * world.height, 0.52 * world.width, 0.67 * world.height);
-  context.bezierCurveTo(0.52 * world.width, 0.57 * world.height, 0.52 * world.width, 0.47 * world.height, 0.52 * world.width, 0.37 * world.height);
-  context.bezierCurveTo(0.68 * world.width, 0.27 * world.height, 0.84 * world.width, 0.17 * world.height, 1.02 * world.width, 0.08 * world.height);
+  context.moveTo(trail.start[0] * world.width, trail.start[1] * world.height);
+  for (const [control1X, control1Y, control2X, control2Y, endX, endY] of trail.curves) {
+    context.bezierCurveTo(
+      control1X * world.width,
+      control1Y * world.height,
+      control2X * world.width,
+      control2Y * world.height,
+      endX * world.width,
+      endY * world.height
+    );
+  }
 }
 
 function drawMuddyPath() {
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.lineWidth = 164 * world.scale;
-  context.strokeStyle = "#594532";
-  traceTrail();
-  context.stroke();
+  for (const trail of level.trails) {
+    context.lineWidth = (trail.width + 18) * world.scale;
+    context.strokeStyle = "#594532";
+    traceTrail(trail);
+    context.stroke();
 
-  context.lineWidth = 146 * world.scale;
-  context.strokeStyle = "#967047";
-  traceTrail();
-  context.stroke();
+    context.lineWidth = trail.width * world.scale;
+    context.strokeStyle = "#967047";
+    traceTrail(trail);
+    context.stroke();
 
-  context.lineWidth = 3 * world.scale;
-  context.strokeStyle = "rgb(207 168 106 / 42%)";
-  traceTrail();
-  context.stroke();
+    context.lineWidth = 3 * world.scale;
+    context.strokeStyle = "rgb(207 168 106 / 42%)";
+    traceTrail(trail);
+    context.stroke();
+  }
   context.restore();
-
 }
 
-function traceStream() {
+function traceStream(curve) {
   context.beginPath();
-  context.moveTo(-0.08 * world.width, 0.52 * world.height);
-  context.bezierCurveTo(0.25 * world.width, 0.48 * world.height, 0.75 * world.width, 0.56 * world.height, 1.08 * world.width, 0.52 * world.height);
+  context.moveTo(curve[0][0] * world.width, curve[0][1] * world.height);
+  context.bezierCurveTo(
+    curve[1][0] * world.width,
+    curve[1][1] * world.height,
+    curve[2][0] * world.width,
+    curve[2][1] * world.height,
+    curve[3][0] * world.width,
+    curve[3][1] * world.height
+  );
 }
 
 function drawStream() {
   context.save();
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.lineWidth = 102 * world.scale;
-  context.strokeStyle = "#42543b";
-  traceStream();
-  context.stroke();
-
   const streamGradient = context.createLinearGradient(0, 0.4 * world.height, 0, 0.64 * world.height);
   streamGradient.addColorStop(0, "#538c73");
   streamGradient.addColorStop(0.5, "#4e9a80");
   streamGradient.addColorStop(1, "#347966");
-  context.lineWidth = 88 * world.scale;
-  context.strokeStyle = streamGradient;
-  traceStream();
-  context.stroke();
 
-  context.lineWidth = 2 * world.scale;
-  context.strokeStyle = "rgb(183 214 151 / 38%)";
-  traceStream();
-  context.stroke();
+  for (const stream of level.streams) {
+    context.lineWidth = 102 * world.scale * stream.width;
+    context.strokeStyle = "#42543b";
+    traceStream(stream.curve);
+    context.stroke();
+
+    context.lineWidth = 88 * world.scale * stream.width;
+    context.strokeStyle = streamGradient;
+    traceStream(stream.curve);
+    context.stroke();
+
+    context.lineWidth = 2 * world.scale;
+    context.strokeStyle = "rgb(183 214 151 / 38%)";
+    traceStream(stream.curve);
+    context.stroke();
+  }
   context.restore();
 }
 
@@ -706,6 +848,7 @@ function drawPlayer() {
 }
 
 function drawLevelMarkers(time) {
+  const exitUnlocked = isExitUnlocked();
   const [startX, startY] = point(level.start[0], level.start[1]);
   context.fillStyle = "#f3e5a1";
   context.font = `700 ${12 * world.scale}px system-ui, sans-serif`;
@@ -715,29 +858,33 @@ function drawLevelMarkers(time) {
   const [exitX, exitY] = point(level.exit[0], level.exit[1]);
   const pulse = 0.82 + Math.sin(time / 300) * 0.12;
   const glow = context.createRadialGradient(exitX, exitY, 2 * world.scale, exitX, exitY, 48 * world.scale);
-  glow.addColorStop(0, "rgb(255 235 135 / 72%)");
+  glow.addColorStop(0, exitUnlocked ? "rgb(255 235 135 / 72%)" : "rgb(255 160 95 / 72%)");
   glow.addColorStop(1, "rgb(255 220 100 / 0%)");
   context.fillStyle = glow;
   context.beginPath();
   context.arc(exitX, exitY, 48 * world.scale, 0, Math.PI * 2);
   context.fill();
 
-  context.strokeStyle = "#fff1a4";
+  context.strokeStyle = exitUnlocked ? "#fff1a4" : "#ffbc78";
   context.lineWidth = 3 * world.scale;
   context.beginPath();
   context.arc(exitX, exitY, 18 * world.scale * pulse, 0, Math.PI * 2);
   context.stroke();
-  context.fillStyle = "#fff1a4";
+  context.fillStyle = exitUnlocked ? "#fff1a4" : "#ffbc78";
   context.beginPath();
   context.arc(exitX, exitY, 5 * world.scale, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "#fff8d1";
+  context.fillStyle = exitUnlocked ? "#fff8d1" : "#ffe0c2";
   context.font = `700 ${13 * world.scale}px system-ui, sans-serif`;
-  context.fillText("EXIT", exitX, exitY - 29 * world.scale);
+  context.fillText(
+    exitUnlocked ? "EXIT" : "LOCKED",
+    exitUnlocked ? exitX : exitX - 8 * world.scale,
+    exitY - 29 * world.scale
+  );
 }
 
 function drawHazards(time) {
-  for (const hazard of hazards) {
+  for (const hazard of level.hazards) {
     const [x, y] = point(hazard.x, hazard.y);
     const radiusX = hazard.radiusX * world.scale;
     const radiusY = hazard.radiusY * world.scale;
@@ -824,21 +971,37 @@ function drawHazards(time) {
       }
     }
 
-    context.font = `700 ${Math.max(9, 11 * world.scale)}px system-ui, sans-serif`;
+    const labelFontSize = Math.max(9, 11 * world.scale);
+    context.font = `700 ${labelFontSize}px system-ui, sans-serif`;
     context.textAlign = "center";
     context.lineWidth = 3;
     context.strokeStyle = "rgb(16 35 31 / 90%)";
-    context.strokeText(hazard.label, x, y - radiusY - 5 * world.scale);
+    const labelWidth = context.measureText(hazard.label).width;
+    const labelX = Math.max(
+      labelWidth / 2 + 4,
+      Math.min(world.width - labelWidth / 2 - 4, x)
+    );
+    const preferredLabelY = y - radiusY - 5 * world.scale;
+    const labelY = Math.max(
+      labelFontSize + 4,
+      Math.min(
+        world.height - 4,
+        preferredLabelY < labelFontSize + 4
+          ? y + radiusY + labelFontSize + 4
+          : preferredLabelY
+      )
+    );
+    context.strokeText(hazard.label, labelX, labelY);
     context.fillStyle = hazard.type === "deep-water"
       ? "#a5f0f3"
       : hazard.type === "mud" ? "#ffe0a0" : "#f2c4fa";
-    context.fillText(hazard.label, x, y - radiusY - 5 * world.scale);
+    context.fillText(hazard.label, labelX, labelY);
     context.restore();
   }
 }
 
 function drawResources(time) {
-  for (const resource of resources) {
+  for (const resource of level.resources) {
     if (resource.collected) continue;
 
     const [x, y] = point(resource.x, resource.y);
@@ -929,13 +1092,13 @@ function draw(time) {
   drawMuddyPath();
   drawStream();
 
-  for (const [x, y, size] of stones) drawStone(x, y, 11 * size);
-  for (const [x, y, size] of bridges) drawBridge(x, y, size);
+  for (const [x, y, size] of level.stones) drawStone(x, y, 11 * size);
+  for (const [x, y, size] of level.bridges) drawBridge(x, y, size);
 
   for (let i = 0; i < grassPatches.length; i += 1) {
     drawGrass(grassPatches[i][0], grassPatches[i][1], i);
   }
-  for (const [x, y, size] of trees) drawTree(x, y, size);
+  for (const [x, y, size] of level.trees) drawTree(x, y, size);
 
   drawHazards(time);
   drawLevelMarkers(time);
